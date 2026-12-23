@@ -1,0 +1,26 @@
+import {chromium} from "@playwright/test"
+import assert from "node:assert/strict"
+const browser=await chromium.launch({channel:"msedge",headless:true})
+try{
+ const file=await browser.newPage()
+ await file.setContent('<style>body{font:16px/2 Microsoft YaHei}header{display:flex;justify-content:space-between}</style><div>姓名：许宁</div><div>求职意向：产品经理</div><b>工 作 经 历</b><header><span>北 岸 网 络</span><span>产品经理</span><span>2022.06 ~ 至今</span></header><div>负责商家后台改版，提升支付转化率。</div><b>项 目 经 历</b><div>校园服务平台</div><div>主导校园服务平台的需求调研。</div>')
+ const pdf=await file.pdf()
+ const p=await browser.newPage({viewport:{width:1440,height:980}})
+ p.setDefaultTimeout(12000)
+ await p.addInitScript(()=>localStorage.setItem("lens-local-only","1"))
+ await p.goto("http://127.0.0.1:3211")
+ await p.getByText("面试准备",{exact:true}).click()
+ await p.locator(".intake input[type=file]").setInputFiles({name:"resume.pdf",mimeType:"application/pdf",buffer:pdf})
+ await p.locator(".docItem").waitFor()
+ console.log(JSON.stringify(await p.locator(".docItem textarea").inputValue()))
+ await p.getByText("生成速览与提纲",{exact:true}).click()
+ await p.locator(".candidateBrief").waitFor()
+ const stops=await p.locator(".careerStop").allInnerTexts()
+ console.log(stops)
+ assert.equal(stops.length,2)
+ assert.equal(await p.locator(".careerTop strong").first().innerText(),"北岸网络")
+ assert.equal(await p.locator(".careerRole").first().innerText(),"产品经理")
+ assert.match(stops[0],/负责商家后台改版/)
+ assert.match(stops[1],/校园服务平台/)
+ console.log("PASS PDF timeline")
+}finally{await browser.close()}

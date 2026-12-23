@@ -1,0 +1,42 @@
+{
+  "name": "interview-lens",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev --webpack -H 127.0.0.1",
+    "db": "docker compose up -d --wait && prisma generate && prisma migrate deploy",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1 -p 3211",
+    "test": "tsx --test tests/*.test.ts",
+    "smoke": "node tests/studio.mjs",
+    "local": "npm run db && npm run build && npm start",
+    "predev": "node assets.mjs",
+    "prebuild": "node assets.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "description": "",
+  "dependencies": {
+    "@playwright/test": "^1.66.1",
+    "@prisma/client": "^6.19.3",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.7.1",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "pdfjs-dist": "^4.10.38",
+    "postcss": "^8.5.35",
+    "prisma": "^6.19.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^3.4.19",
+    "tesseract.js": "^6.0.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "private": true
+}

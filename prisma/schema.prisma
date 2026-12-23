@@ -1,0 +1,24 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model Workspace {
+ id String @id
+ rev Int @default(0)
+ data Json
+}
+
+model Access {
+  digest String @id
+  workspace String
+  member String
+  scope String
+  generation Int
+  issued Int
+  expires DateTime
+  invitation Boolean
+  @@index([workspace, member])
+}
