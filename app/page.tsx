@@ -22,9 +22,10 @@ import {materialType,transcript} from "../lib/transcript"
 import Interview from "./interview"
 import {dimensions,status} from "../lib/planning"
 import {kinds,Kind,classify,titleFrom} from "../lib/assistant"
+import {jsonMaterial} from "../lib/json"
 import {LayoutGrid,History,BookOpen,PenLine,ArrowUpRight} from "lucide-react"
 type Box={data:Data;rev:number;ai:boolean;extra:string;msg:string}
-type Doc={name:string;kind:Kind;body:string}
+type Doc={name:string;kind:Kind;body:string;who?:string;job?:string}
 const blank={title:"",jd:""}
 const nav=["工作台","历史记录","常用岗位","工作偏好"]
 const icons=[LayoutGrid,History,BriefcaseBusiness,BookOpen]
@@ -215,7 +216,7 @@ export default function Home(){
    if(privateDocs.length){local(privateDocs.map(x=>x.body).join("\n"));note("已隔离标准文件，仅在本页评分时使用")}
    if(!safe.length){if(fromPaste)update({paste:""});return}
    const profile=extract(safe.find(x=>x.kind==="简历")?.body||"")
-   const title=titleFrom(safe.find(x=>x.kind==="岗位")?.body||"")
+   const title=safe.map(x=>x.job).find(Boolean)||titleFrom(safe.find(x=>x.kind==="岗位")?.body||"")
    update({docs:[...form.docs,...safe],paste:fromPaste?"":form.paste,title:form.template||title||form.title||profile.title})
  }
  async function files(list:File[]){
@@ -225,7 +226,11 @@ export default function Home(){
    try{
      const {readResume}=await import("../lib/readers")
      for(const f of list){
-       try{const body=(await readResume(f,start)).trim();if(!body)throw Error();docs.push({name:f.name,body,kind:view===5&&classify(f.name,body)==="待分类"?materialType(body):classify(f.name,body)})}
+       try{
+         const raw=(await readResume(f,start)).trim();if(!raw)throw Error()
+         const json=jsonMaterial(raw),body=json?json.body:raw,kind=classify(f.name,body)
+         docs.push({name:f.name,body,who:json?.name,job:json?.title,kind:view===5&&kind==="待分类"?materialType(body):kind})
+       }
        catch{failed.push(f.name)}
      }
      append(docs)
@@ -233,13 +238,22 @@ export default function Home(){
    }finally{start("")}
  }
  function pasted():Doc{
+   const json=jsonMaterial(form.paste)
+   if(json){
+     const kind=classify("",json.body)
+     return {name:"粘贴文本",body:json.body,who:json.name,job:json.title,kind:kind==="待分类"?(view===5?materialType(json.body):"简历"):kind}
+   }
    const body=form.paste.trim(),kind=classify("",body)
    if(view===4&&["待分类","岗位","面试转录"].includes(kind)
      && !/面试官\s*[:：]|说话人\s*[A-Z一二三0-9]|岗位职责|任职要求/i.test(body)
      && /(?:个人简历|求职简历|教育背景|工作经历|项目经历|求职意向|应聘岗位|姓\s*名\s*[:：]|候选人\s*[:：].{1,12}[\n|｜]|(?:手机|邮箱|学历)\s*[:：])/.test(body))return {name:"粘贴文本",body,kind:"简历"}
    return {name:"粘贴文本",body,kind:kind==="待分类"?(view===5?materialType(body):"简历"):kind}
  }
- const detectedName=useMemo(()=>candidateIdentity(form.paste.trim()?[...form.docs,pasted()]:form.docs),[form.paste,form.docs,view])
+ const detectedName=useMemo(()=>{
+   const docs=form.paste.trim()?[...form.docs,pasted()]:form.docs
+   const hints=[...new Set(docs.map(d=>d.who).filter(Boolean) as string[])]
+   return hints.length===1?hints[0]:hints.length?"":candidateIdentity(docs)
+ },[form.paste,form.docs,view])
  const displayName=form.name||(form.nameCleared?"":detectedName)
  let serial=(data?.apps.length||0)+1
  const anonymous=()=> "匿名候选人 "+String(serial).padStart(3,"0")
@@ -261,7 +275,7 @@ export default function Home(){
    const template=data.jobs.find(x=>x.title===form.template)
    const jd=get("岗位")||template?.jd||""
    const profile=extract(resume)
-   const title=form.title.trim()||titleFrom(jd)||profile.title||"未指定岗位"
+   const title=form.title.trim()||docs.map(d=>d.job).find(Boolean)||titleFrom(jd)||profile.title||"未指定岗位"
    if(!direct&&!resume&&!jd&&title==="未指定岗位")return note("请提供简历或岗位信息")
    if(jd.length>10000||resume.length>60000||material.length>65000||get("历史评价").length>20000)return note("请精简材料，岗位限 1 万字、简历 6 万字、面试记录 6.5 万字、历史评价 2 万字")
    const name=displayName.trim()||anonymous()
@@ -307,9 +321,12 @@ export default function Home(){
  <h1>{view===4?"面试准备":"面试评价"}</h1><p>{view===4?"导入简历或岗位。已有面试反馈也可以一起放入。":"转录、AI 摘要和笔记可以一起放入。"}</p>
  <fieldset disabled={blocked}>
  <section className="card pad"><div className="entryPair"><div className="intakeDrop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();files(Array.from(e.dataTransfer.files))}}>
- <CloudUpload/><h2>拖入多份材料</h2><p>文本、字幕、PDF、DOCX、图片 · 每份最大 12 MB</p>
- <button className="btn" onClick={()=>picker.current?.click()}>选择多个文件</button><input ref={picker} hidden type="file" multiple accept=".txt,.srt,.vtt,.md,.csv,.tsv,.pdf,.docx,.png,.jpg,.jpeg,.webp" onChange={e=>{files(Array.from(e.target.files||[]));e.target.value=""}}/></div>
- <textarea aria-label="粘贴材料" value={form.paste} onChange={e=>update({paste:e.target.value,nameCleared:false})} placeholder={view===4?"粘贴简历，自动识别姓名。多份材料请分次添加。":"或粘贴一份材料，多份请分次添加。"}/></div>
+ <CloudUpload/><h2>拖入多份材料</h2><p>文本、字幕、JSON、PDF、DOCX、图片 · 每份最大 12 MB</p>
+ <button className="btn" onClick={()=>picker.current?.click()}>选择多个文件</button><input ref={picker} hidden type="file" multiple accept=".txt,.srt,.vtt,.md,.csv,.tsv,.json,.pdf,.docx,.png,.jpg,.jpeg,.webp" onChange={e=>{files(Array.from(e.target.files||[]));e.target.value=""}}/></div>
+ <textarea aria-label="粘贴材料" value={form.paste} onChange={e=>{
+   const paste=e.target.value,next=jsonMaterial(paste)?.title||"",prev=jsonMaterial(form.paste)?.title||""
+   update({paste,nameCleared:false,...(next&&(!form.title||form.title===prev)?{title:next,template:""}:{})})
+ }} placeholder={view===4?"粘贴简历或 JSON，自动识别姓名和岗位。多份材料请分次添加。":"或粘贴一份材料（文本或 JSON），多份请分次添加。"}/></div>
  {form.paste.trim()&&<><button className="btn" onClick={()=>append([pasted()],true)}>{view===5?"添加材料":"添加为"+pasted().kind} ＋</button>
 </>}
  {form.docs.map((doc,n)=><div className="docItem" key={n}><div><FileText/><strong>{doc.name}</strong>{view===5?<span data-kind={doc.kind}>{doc.kind}</span>:<select data-kind={doc.kind} aria-label="材料类型" value={doc.kind} onChange={e=>update({docs:form.docs.map((d,i)=>i===n?{...d,kind:e.target.value as Kind}:d)})}>{kinds.filter(x=>x!=="本地标准").map(x=><option key={x}>{x}</option>)}</select>}<button aria-label="移除材料" onClick={()=>update({docs:form.docs.filter((_,i)=>i!==n)})}><X/></button></div><details><summary>检查原文 · {doc.body.length} 字</summary><textarea value={doc.body} onChange={e=>update({docs:form.docs.map((d,i)=>n===i?{...d,body:e.target.value}:d)})}/></details></div>)}

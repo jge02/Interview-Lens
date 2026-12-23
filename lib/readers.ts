@@ -37,7 +37,7 @@ export async function readResume(file: File, report: (msg: string) => void) {
     return (await worker.recognize(canvas)).data.text;
   }
   try {
-    if (["txt","md","srt","vtt","csv","tsv"].includes(ext||"")){
+    if (["txt","md","srt","vtt","csv","tsv","json"].includes(ext||"")){
       const bytes=new Uint8Array(await file.arrayBuffer())
       if(bytes[0]===255&&bytes[1]===254)return new TextDecoder("utf-16le").decode(bytes)
       if(bytes[0]===254&&bytes[1]===255)return new TextDecoder("utf-16be").decode(bytes)
