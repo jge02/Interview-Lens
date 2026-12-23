@@ -4,7 +4,14 @@
 
 > 给 AI 助手看的代码导航与定位文档见 [README.AI.md](README.AI.md)。本文件面向人：先讲怎么跑，再按模块讲清每部分代码做什么，最后是产品行为说明。
 
-## 三步本地启动
+## Windows 双击启动
+
+1. 完整解压到可写目录。双击「启动 Interview Lens.cmd」，首次运行自动准备 Node.js、安装依赖并构建，之后会复用已安装的环境。
+2. 浏览器自动打开工作台。进入「工作偏好 → 常规设置」，粘贴个人 DeepSeek API Key，点击「验证并启用」。也可直接使用本地模式。
+
+源码版首次安装需要联网，使用 Windows x64 和 PowerShell。保留启动窗口，按 Ctrl+C 停止。新安装使用项目 .local 里的 SQLite，使用同一浏览器和地址访问历史记录。设置 DATABASE_URL 时使用已有 PostgreSQL。个人密钥保存在当前标签页的 sessionStorage，优先于服务端配置，清除后恢复服务端配置。验证通过 DeepSeek 模型列表接口进行，模型调用还需要可用额度。
+
+## PostgreSQL 本地启动
 
 准备 Node.js 22、npm 与已启动的 Docker Desktop（Linux 容器）。在解压目录打开终端，以下命令在 Windows PowerShell 中可用。
 

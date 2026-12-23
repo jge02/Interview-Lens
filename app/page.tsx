@@ -32,6 +32,43 @@ const clean={docs:[] as Doc[],paste:"",name:"",nameCleared:false,title:"",role:"
 export default function Home(){
  const [box,setBox]=useState<Box>(),ref=useRef<Box|undefined>(undefined)
  const [task,start]=useState(""),[toast,F]=useState(""),[error,E]=useState(""),[useAI,U]=useState(false)
+ const [personal,setPersonal]=useState(false)
+ const [verifying,setVerifying]=useState(false)
+ const [keyMessage,setKeyMessage]=useState("")
+ const keyInput=useRef<HTMLInputElement>(null)
+ const keyStorage="lens-deepseek-session"
+ async function verifyKey(){
+   const field=keyInput.current
+   const value=field?.value.trim()
+   if(!field||!value||!/^[!-~]{12,256}$/.test(value)){
+     setKeyMessage("请粘贴完整的 DeepSeek API Key。")
+     return
+   }
+   setVerifying(true)
+   setKeyMessage("")
+   try{
+     const response=await fetch("/api",{
+       method:"POST",headers:{"Content-Type":"application/json","x-lens":"1","x-lens-key":value},
+       body:JSON.stringify({op:"verifyKey",rev:ref.current?.rev})
+     })
+     const result=await response.json()
+     if(!response.ok||!result.ok){setKeyMessage(result.error||"验证失败，请重试。");return}
+     sessionStorage.setItem(keyStorage,value)
+     field.value=""
+     setPersonal(true)
+     localStorage.removeItem("lens-local-only")
+     U(true)
+     setKeyMessage("验证成功，已启用个人密钥。")
+   }catch{setKeyMessage("无法验证或保存密钥，请检查连接和浏览器设置。")}
+   finally{setVerifying(false)}
+ }
+ function clearKey(){
+   sessionStorage.removeItem(keyStorage)
+   if(keyInput.current)keyInput.current.value=""
+   setPersonal(false)
+   U(!!ref.current?.ai&&localStorage.getItem("lens-local-only")!=="1")
+   setKeyMessage(ref.current?.ai?"已恢复服务端密钥。":"已清除个人密钥，当前使用本地模式。")
+ }
  const [savedJob,Y]=useState<Job>(blank),[view,V]=useState(0),[id,I]=useState(""),[index,K]=useState(0),[query,Q]=useState("")
  const [form,fill]=useState(clean),[loaded,ready]=useState(false),[standards,local]=useState(""),[example,exampleSet]=useState(""),[position,positionSet]=useState(""),[group,groupSet]=useState(dimensions[0])
  const [scope,filterHistory]=useState("全部"),[prefTab,choosePref]=useState(0)
@@ -76,7 +113,7 @@ export default function Home(){
         {collapsed&&<button className="btn smart" onClick={()=>setImport(key,{...state,collapsed:false})}><Sparkles/>导入岗位原文</button>}
       </div>
       {!collapsed&&<section className="jobImport">
-        <h3><Sparkles/>{box?.ai?"AI 智能填表":"导入岗位原文"}</h3>
+        <h3><Sparkles/>{(box?.ai||personal)?"AI 智能填表":"导入岗位原文"}</h3>
         <p>整段粘贴或上传招聘文档，无需提前拆分字段。</p>
         {!result?<><textarea aria-label="岗位原文" value={raw} disabled={busy}
           onChange={e=>setImport(key,{raw:e.target.value})}
@@ -87,12 +124,12 @@ export default function Home(){
         {raw.length>30000&&<p role="alert">请精简到 30,000 字以内再分析。</p>}
         <div className="importActions">
           <label className="btn"><CloudUpload/>上传文档<input type="file" hidden disabled={busy} accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.webp" onChange={e=>{uploadJob(e.target.files?.[0]);e.target.value=""}}/></label>
-          {box?.ai?<button className="btn primary" disabled={busy||!raw.trim()||raw.length>30000} onClick={analyze}>
+          {(box?.ai||personal)?<button className="btn primary" disabled={busy||!raw.trim()||raw.length>30000} onClick={analyze}>
             {task==="整理岗位信息"?"整理中…":"AI 提取岗位信息"}</button>:
             <button className="btn" disabled={busy||!raw.trim()||raw.length>10000} onClick={()=>{update({...value,jd:raw});setImport(key,{...state,collapsed:true})}}>填入岗位要求</button>}
         </div>
         <small>PDF、DOCX、TXT、图片 · 最大 12 MB</small>
-        <small>{box?.ai?"点击提取后，DeepSeek 将根据原文整理岗位名称、岗位要求、考察重点和评估建议。":"未配置 AI，可导入正文后手动完善。"}</small>
+        <small>{(box?.ai||personal)?"点击提取后，DeepSeek 将根据原文整理岗位名称、岗位要求、考察重点和评估建议。":"未配置 AI，可导入正文后手动完善。"}</small>
         </>:<div className="suggestion">
           <h3>{result.title}</h3>{!!result.topics?.length&&<p>考察重点 · {result.topics.join(" / ")}</p>}<details open><summary>岗位要求</summary><p>{result.jd}</p></details><details><summary>评估建议</summary><p>{result.standard}</p></details>
           <div className="importActions"><button className="btn" onClick={()=>setImport(key,{raw,file})}>返回原文</button>
@@ -122,7 +159,9 @@ export default function Home(){
         if (b.error) throw Error(b.error);
         ref.current = b;
         setBox(b);
-        U(b.ai && localStorage.getItem("lens-local-only")!=="1");
+        const activeKey=!!sessionStorage.getItem(keyStorage)
+        setPersonal(activeKey)
+        U((b.ai||activeKey) && localStorage.getItem("lens-local-only")!=="1");
       })
       .catch((e) => E(e.message));
     return () => {
@@ -137,9 +176,10 @@ export default function Home(){
     }
     const post = async () => {
       try {
+        const token=["describe","create","analyze"].includes(op)?sessionStorage.getItem(keyStorage):null
         const res = await fetch("/api", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-lens": "1" },
+          headers: { "Content-Type": "application/json", "x-lens": "1", ...(token?{"x-lens-key":token}:{}) },
           body: JSON.stringify({ op, rev: ref.current?.rev, ...args }),
         });
         const b = await res.json();
@@ -158,6 +198,7 @@ export default function Home(){
     return task;
   }
 
+ const aiReady=!!box?.ai||personal
  const data=box?.data
  const chosen=data?.jobs.find(j=>j.title===form.template)
  const entry=data?.apps.find(a=>a.id===id)
@@ -214,7 +255,7 @@ export default function Home(){
    if(docs.filter(x=>x.kind==="简历").length>1)return note("请每次只保留一位候选人的简历")
    const resume=get("简历"),record=get("面试转录"),memo=[get("AI 摘要")&&"【AI 摘要】\n"+get("AI 摘要"),get("会议笔记")&&"【会议笔记】\n"+get("会议笔记")].filter(Boolean).join("\n")
    const material=[record,memo].filter(Boolean).join("\n")
-   if(direct&&record&&!memo&&!(box?.ai&&useAI)&&!transcript(record).count)return note("本地模式无法区分发言人，未提取回答。")
+   if(direct&&record&&!memo&&!(aiReady&&useAI)&&!transcript(record).count)return note("本地模式无法区分发言人，未提取回答。")
 
    if(direct&&!record&&!memo)return note("请添加转录、AI 摘要或面试笔记")
    const template=data.jobs.find(x=>x.title===form.template)
@@ -255,7 +296,7 @@ export default function Home(){
  return <div className="studio">
  <aside className="studioNav"><button className="logo" onClick={()=>go(0)}><span><Aperture/></span>Interview Lens</button>
  <div className="navLinks">{nav.map((name,i)=>{const Icon=icons[i];return <button key={name} aria-current={(view===i||view>3&&i===0)?"page":undefined} onClick={()=>go(i)}><Icon/>{name}</button>})}</div>
- <small className="mode">{box.ai?"DeepSeek 已配置":"本地模式"}</small></aside>
+ <button className="mode" onClick={()=>{choosePref(0);go(3)}}>{aiReady?"DeepSeek 已配置":"配置 DeepSeek"}</button></aside>
  <main className="studioMain">
  {task?<div className="activity" role="status"><LoaderCircle className="spin"/>{task} · {seconds} 秒　可切换栏目，请保留此页</div>:result&&<button className="activity" onClick={()=>go(6,result)}>任务完成 · 查看结果 →</button>}
  {view===0&&<div className="startPage"><div className="welcome"><h1>面试工作台</h1></div>
@@ -323,7 +364,17 @@ export default function Home(){
 
  {view===3&&<div className="prefs"><h1>工作偏好</h1>
  <div className="segBar">{["常规设置","匿名案例"].map((d,i)=><button key={d} aria-pressed={prefTab===i} onClick={()=>choosePref(i)}>{d}</button>)}</div>
- {prefTab===0&&box.ai&&<label className="inline"><input type="checkbox" checked={useAI} onChange={e=>{localStorage.setItem("lens-local-only",e.target.checked?"0":"1");U(e.target.checked)}}/>使用 DeepSeek 出题和分析面试材料（此浏览器）</label>}
+ {prefTab===0&&<section className="card pad keyConfig">
+   <h2>DeepSeek API Key</h2>
+   <p>{personal?"使用个人密钥":box.ai?"使用服务端密钥，可填入个人密钥覆盖":"填入密钥即可启用 AI 出题和面试分析"} · 个人密钥仅保存在当前标签页，关闭后需重新填写。</p>
+   <div className="keyFields">
+     <input ref={keyInput} type="password" autoComplete="off" disabled={verifying||blocked} aria-label="DeepSeek API Key" placeholder={personal?"输入新密钥以更换":"粘贴 API Key"} onKeyDown={e=>{if(e.key==="Enter")void verifyKey()}}/>
+     <button className="btn primary" disabled={verifying||blocked} onClick={verifyKey}>{verifying?"验证中…":"验证并启用"}</button>
+     {personal&&<button className="btn" disabled={verifying||blocked} onClick={clearKey}>清除</button>}
+   </div>
+   {keyMessage&&<p role="status">{keyMessage}</p>}
+ </section>}
+ {prefTab===0&&aiReady&&<label className="inline"><input type="checkbox" checked={useAI} onChange={e=>{localStorage.setItem("lens-local-only",e.target.checked?"0":"1");U(e.target.checked)}}/>使用 DeepSeek 出题和分析面试材料（此浏览器）</label>}
  <section hidden={prefTab!==0} className="card pad"><h2>我的工作方式</h2>
  <label>反馈长度<select value={data.style||"简洁"} onChange={e=>send("preference",{style:e.target.value})}><option>简洁</option><option>详实</option></select></label>
  <label className="standardPicker">本地评价标准 · 仅本页会话<span className="btn">{standards?"更换标准":"选择 TXT"}</span><input className="sr-only" type="file" accept=".txt" onChange={async e=>{const file=e.target.files?.[0];if(file)local(await file.text());e.target.value=""}}/></label>
@@ -339,7 +390,7 @@ export default function Home(){
  <button className="btn" onClick={()=>{if((form.docs.length||form.paste)&&!confirm("替换当前导入草稿？"))return;fill({...clean,template:data.jobs.some(j=>j.title===entry.job.title)?entry.job.title:"",title:entry.job.title,name:entry.name,docs:([{kind:"简历",name:"简历",body:entry.resume},{kind:"岗位",name:"岗位",body:entry.job.jd},{kind:"历史评价",name:"历史反馈",body:entry.contextText||""}] as Doc[]).filter(d=>d.body)});go(4)}}>复用材料</button></div>
  <details className="taskInfo"><summary>查看简历、岗位与历史材料</summary>{entry.resume&&<details><summary>简历</summary><p>{entry.resume}</p></details>}{(entry.job.jd||entry.job.standard)&&<details><summary>岗位要求与标准</summary><p>{entry.job.jd}</p><p>{entry.job.standard}</p></details>}
  {(entry.contextText||session.imported)&&<details><summary>历史反馈与分歧</summary><Comparison sessions={[{...session,imported:entry.contextText||session.imported}]} index={0}/></details>}</details>
- <Interview key={id+":"+index} app={{...entry,current:index,job:{...(session.job||entry.job),points:session.points},review:session.review,mode:session.mode}} ai={box.ai} initialAI={useAI} standards={standards} examples={data.examples?.filter(e=>e.role===entry.job.title)} style={data.style} guard={guard} active={view===6} locked={blocked} send={work} back={()=>go(0)} revise={()=>go(4)} returnTo={0} returned={()=>{}}/>
+ <Interview key={id+":"+index} app={{...entry,current:index,job:{...(session.job||entry.job),points:session.points},review:session.review,mode:session.mode}} ai={aiReady} initialAI={useAI} standards={standards} examples={data.examples?.filter(e=>e.role===entry.job.title)} style={data.style} guard={guard} active={view===6} locked={blocked} send={work} back={()=>go(0)} revise={()=>go(4)} returnTo={0} returned={()=>{}}/>
  </div>}
  </main>
  {toast&&<div role="status" className="toast">{toast}<button onClick={()=>F("")}><X/></button></div>}

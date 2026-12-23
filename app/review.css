@@ -880,3 +880,8 @@ body:has(.factDialog[open]){overflow:hidden}
 .prepCard .qNumber{margin-right:9px;font-size:13px;color:#58717d;letter-spacing:.04em}
 .single .prepCard:focus{background:#f9fefc;outline:2px solid #219785;box-shadow:0 4px 16px #18746212}
 @media(max-height:780px),(max-width:980px){.single .candidateBrief{max-height:none}}
+
+.keyFields{display:flex;gap:10px;align-items:center;margin-top:16px}
+.keyFields input{margin:0;flex:1;min-width:0}
+.keyFields button{white-space:nowrap}
+.studioNav .mode:hover{background:#edf8f5;color:#00695a}
