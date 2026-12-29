@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {transcript,split} from "../lib/transcript"
-import {local,safe} from "../lib/evidence"
-import {verifyFindings,discoveries} from "../lib/verify"
-import {classify} from "../lib/assistant"
+import {transcript,split} from "../lib/materials/transcript"
+import {local,safe} from "../lib/review/evidence"
+import {verifyFindings,discoveries} from "../lib/review/verify"
+import {classify} from "../lib/providers/assistant"
 const text="面试官：李四\n候选人：张三\n\n[00:01:01] 李四：你负责架构吗？\n[00:01:02.101] 张三：我没有负责架构。\n张三 00:03:44 我做了接口联调。"
 const p=[{name:"个人职责",source:"",group:"专业能力",ask:"职责",tip:""}]
 test("姓名表、双侧时间戳及空行保留物理行号",()=>{
@@ -62,7 +62,7 @@ test("短摘录只定位本行，展示完整原话，保留否定和时间戳",
  assert.equal(discoveries(rows,[{...extra,line:6}],[]).length,0)
 })
 
-import {verifiedSpeakers,materialType} from "../lib/transcript"
+import {verifiedSpeakers,materialType} from "../lib/materials/transcript"
 test("匿名转录保留原文，校验行号、片段、角色和笔记边界",()=>{
  const raw="面试官：我负责这次面试。\n说话人 A：你负责什么？\n说话人 B：我负责订单接口的维护。\n【AI 摘要】\n我负责订单接口的维护。"
  const rows=split(raw)

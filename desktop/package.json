@@ -1,0 +1,92 @@
+{
+  "name": "interview-lens-desktop",
+  "productName": "Interview Lens",
+  "version": "1.2.0",
+  "description": "Interview Lens 面试工作台",
+  "author": "Interview Lens",
+  "main": "main.cjs",
+  "private": true,
+  "build": {
+    "appId": "local.interviewlens.desktop",
+    "directories": {
+      "output": "../.local/release"
+    },
+    "electronVersion": "45.8.2",
+    "electronDist": "../.local",
+    "npmRebuild": false,
+    "afterPack": "./after.cjs",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.ico",
+      "mailbox.cjs",
+      "invitations.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../.desktop-next/standalone",
+        "to": "web",
+        "filter": [
+          "**/*",
+          "!**/.env*",
+          "!**/*.sqlite*",
+          "!**/*.map",
+          "!**/.local/**",
+          "!**/*.log",
+          "!**/*.pem",
+          "!**/.git/**"
+        ]
+      },
+      {
+        "from": "../.desktop-next/static",
+        "to": "web/.desktop-next/static"
+      },
+      {
+        "from": "../public",
+        "to": "web/public"
+      },
+      {
+        "from": "../.local/python",
+        "to": "python"
+      },
+      {
+        "from": "../.local/asr",
+        "to": "web/.local/asr",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/tests/**",
+          "!test_wavs/**",
+          "!Scripts/**",
+          "!bin/**"
+        ]
+      },
+      {
+        "from": "../.local/runtime-desktop",
+        "to": "runtime"
+      },
+      {
+        "from": "store.cjs",
+        "to": "runtime/store.cjs"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico",
+      "artifactName": "Interview-Lens-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": false
+    },
+    "compression": "normal"
+  },
+  "dependencies": {
+    "imapflow": "^2.15.2",
+    "mailparser": "^3.15.15"
+  }
+}

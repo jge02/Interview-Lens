@@ -1,5 +1,4 @@
-@echo off
-setlocal
-cd /d "%~dp0"
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-lens.ps1"
-if errorlevel 1 pause
+@echo off
+cd /d "%~dp0"
+".local\runtime-desktop\node.exe" desktop\launch.cjs
+if errorlevel 1 pause

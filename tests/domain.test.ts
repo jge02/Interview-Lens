@@ -9,7 +9,7 @@ import {
   forNext,
   checklist,
 } from "../lib/domain";
-import { questions, extract, redact } from "../lib/resume";
+import { questions, extract, redact } from "../lib/materials/resume";
 const raw =
   "姓名：许宁\n手机号：138 0000 0000\n邮箱：test@example.invalid\n毕业院校：测试大学\n学历：本科\n3年工作经验\n求职意向：产品经理\n负责搭建会员系统，复购率提升15%。";
 const profile = extract(raw);

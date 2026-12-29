@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {blankSession,context,plan,history,revision,outdated} from "../lib/planning"
-import {extract} from "../lib/resume"
+import {blankSession,context,plan,history,revision,outdated} from "../lib/preparation/planning"
+import {extract} from "../lib/materials/resume"
 import {empty,upgrade,seed} from "../lib/domain"
 const resume="主导RAG知识库建设，独立实现检索系统，准确率95%"
 const job={title:"算法工程师",jd:"负责检索系统的设计与验证"}

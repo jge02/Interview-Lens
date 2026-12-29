@@ -1,10 +1,10 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {adapt} from "../lib/methods"
-import {combine,split} from "../lib/transcript"
-import {refresh,complete} from "../lib/feedback"
-import {local} from "../lib/evidence"
-import {discoveries} from "../lib/verify"
+import {adapt} from "../lib/preparation/methods"
+import {combine,split} from "../lib/materials/transcript"
+import {refresh,complete} from "../lib/review/feedback"
+import {local} from "../lib/review/evidence"
+import {discoveries} from "../lib/review/verify"
 const metric={group:"专业能力",name:"指标口径",tip:"核实样本。",source:"",ask:"效果如何？"}
 test("三个项目触发三种不同问法，指标方法保持一致",()=>{
  const questions=["智能客服准确率95%","推荐系统点击率20%","图像识别率98%"].map(x=>adapt([metric],x,true)[0])
@@ -33,14 +33,14 @@ test("固定栏目可人工覆盖，正文没有总分和结论，完整报告�
  assert.match(updated.feedback,/三、待核实事项/)
 })
 
-import {audit} from "../lib/assistant"
+import {audit} from "../lib/providers/assistant"
 test("已说明独立完成的说法有分歧时不把提醒再标为夸大",()=>{
  const p={...metric,name:"个人职责"}
  const r={text:"",items:[{p:0,level:3,reason:"需核实分工",line:1,quote:"我负责排序"}],mode:"",feedback:"独立完成的表述与团队分工需要对照。",confirmed:false}
  assert(!audit([p],r).some(x=>x.label==="责任边界"))
 })
 
-import {verifyFindings} from "../lib/verify"
+import {verifyFindings} from "../lib/review/verify"
 test("只有随手记也能分析，旧笔记行号和标记保持兼容",()=>{
  const text=combine("",[],"负责接口设计")
  assert.equal(split(text,true).find(x=>x.speaker)?.source,"随手记")

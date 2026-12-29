@@ -1,4 +1,7 @@
 node_modules
+.desktop-next
+desktop/release
+desktop/tools/node_modules
 .next
 .env*
 !.env.example
@@ -11,3 +14,14 @@ playwright-report
 public/readers/
 
 .claude/
+
+# Local interview data and credentials
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.pfx
+*.key
+lens-labels.json
+mail.bin

@@ -1,0 +1,125 @@
+.studio :is(.navLinks,.workTabs,.dimTabs){position:relative;isolation:isolate}
+/* Shared by the main window and the floating document. No remote assets. */
+[data-motion]{
+ --ease-out:cubic-bezier(.2,.75,.24,1);
+ --press:100ms;--hover:150ms;--slide:220ms;--enter:250ms;
+ --lift:5px;--travel:13px;
+}
+.motionSettings{margin:20px 0 24px;padding-bottom:16px;border-bottom:1px solid #e3ecec}
+.motionSettings .segBar{margin:10px 0 6px}
+.motionSettings .segBar button{min-width:74px}
+.motionSettings p{color:#5f747b}
+.progressCount{display:inline-block;font:inherit;font-variant-numeric:tabular-nums}
+.captureState{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.recordDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#029786}
+.soundMeter{display:inline-flex;gap:2px;height:17px;align-items:center;color:inherit}
+main[data-motion] .soundMeter{color:#6ee2c5}
+.soundMeter i{height:100%;width:2px;background:currentColor;border-radius:4px;transition:transform 95ms linear}
+.soundMeter i:nth-child(1){transform:scaleY(var(--v0,.14))}
+.soundMeter i:nth-child(2){transform:scaleY(var(--v1,.14))}
+.soundMeter i:nth-child(3){transform:scaleY(var(--v2,.14))}
+.soundMeter i:nth-child(4){transform:scaleY(var(--v3,.14))}
+.soundMeter i:nth-child(5){transform:scaleY(var(--v4,.14))}
+.analysisSkeleton{width:min(420px,88%);margin:21px auto;display:grid;gap:9px}
+.analysisSkeleton i{display:block;border-radius:8px;height:9px;background:#e5eeef}
+.analysisSkeleton i:nth-child(2){width:85%}
+.analysisSkeleton i:last-child{width:63%}
+.motionAnswer{display:block}
+@keyframes lensIn{from{opacity:0;translate:0 var(--lift)}}
+@keyframes lensFade{from{opacity:.35}}
+@keyframes lensQuestion{from{opacity:.18;translate:var(--travel) 0}}
+@keyframes lensPress{0%{scale:.92}65%{scale:1.085}100%{scale:1}}
+@keyframes lensDialog{from{opacity:0;scale:.975;translate:0 6px}}
+@keyframes lensNotify{from{opacity:0;translate:0 10px}}
+@keyframes lensFlow{to{background-position:-125% 0}}
+@keyframes lensBreath{0%,100%{box-shadow:0 0 0 1px #20b99e38}55%{box-shadow:0 0 0 5px #20b99e08}}
+@keyframes lensCount{30%{background:#a6edd858;scale:1.075}}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=light]{--enter:110ms;--hover:95ms;--lift:0px;--travel:0px}
+ [data-motion]:not([data-motion=off]) :is(button,input,textarea,select,.file){
+  transition:background-color var(--hover),border-color var(--hover),box-shadow var(--hover),color var(--hover),scale var(--press),transform var(--hover) var(--ease-out)
+ }
+ [data-motion]:not([data-motion=off]) :is(.startPage,.studioMain>.recentTasks,.intake,.prefs,.jobDesk,.roundDesk:not([hidden]),.analysisWait,.proofRows,.markPane,.recordPanel,.liveLens,.motionAnswer,[data-incoming=true],.quickRead,.factContent,.axisMenu,.outline,.settings,.secondView){
+  animation:lensIn var(--enter) var(--ease-out)
+ }
+ [data-motion]:not([data-motion=off]) [data-stage="2"],[data-motion]:not([data-motion=off]) [data-stage="4"]{animation:lensIn var(--enter) var(--ease-out)}
+ [data-motion]:not([data-motion=off]) [data-stage="3"],[data-motion]:not([data-motion=off]) [data-stage="5"]{animation:lensFade var(--enter) var(--ease-out)}
+ [data-motion]:not([data-motion=off]) :where(.motionQuestion,.factDialog[open],.toast,.analysisAlert,.coverageNotice,.analysisInline,details[open]>:not(summary)){animation:lensIn var(--enter) var(--ease-out)}
+ [data-motion=standard] :is(.reviewBoard,.factDialog,.coverage) details::details-content{interpolate-size:allow-keywords;transition:height 200ms var(--ease-out),content-visibility 200ms allow-discrete;height:0;overflow:clip}
+ [data-motion=standard] :is(.reviewBoard,.factDialog,.coverage) details[open]::details-content{height:auto}
+ [data-motion=standard] button:enabled:active{scale:.97}
+ [data-motion=standard] .navLinks button:active>svg{scale:.9}
+ [data-motion=standard] :is(.navLinks button>svg,.launch button>svg,.historyLine>svg){transition:translate var(--hover),scale var(--press)}
+ [data-motion=standard] :is(.launch button,.historyLine):hover>svg{translate:4px 0}
+ [data-motion=standard] .launch button:hover{box-shadow:0 8px 22px #0c494b1a}
+ [data-motion=standard] :is(.recordDot,header i.on){animation:lensBreath 2.3s ease-in-out infinite}
+ [data-motion=standard] .motionQuestion[data-reverse=true]{--travel:-13px}
+ [data-motion=standard] .motionQuestion{animation:lensQuestion var(--slide) var(--ease-out)}
+ [data-motion=standard] .motionChange{border-radius:5px;animation:lensCount 560ms var(--ease-out)}
+ [data-motion=standard] .reviewBoard .anchors button[aria-pressed=true] b{display:inline-block;animation:lensPress 215ms var(--ease-out)}
+ [data-motion=standard] .factDialog[open]{animation:lensDialog 200ms var(--ease-out)}
+ [data-motion=standard] .factDialog[open]::backdrop{animation:lensFade 180ms}
+ [data-motion=standard] :is(.analysisSkeleton i,.motionLoading){
+  background:linear-gradient(100deg,#e4eeec 25%,#f7fcfa 48%,#e4eeec 72%) 125% 0 / 220% 100%;
+  animation:lensFlow 1.6s linear infinite
+ }
+ [data-motion=standard] .motionLoading{display:inline-block;padding:3px 10px;border-radius:6px;color:#245f59}
+ main[data-motion=standard] .motionLoading{background-image:linear-gradient(100deg,#26394b 25%,#395266 48%,#26394b 72%);color:#c6e8e3}
+ [data-motion=standard] :is(.toast,.analysisAlert,.coverageNotice,.analysisInline)[role=status]{animation:lensNotify 300ms var(--ease-out)}
+ /* CSS-pixel measurements follow the actual selected button, including wrapped rows. */
+ [data-motion=standard] [data-rail]::before{
+  content:"";position:absolute;top:0;left:0;pointer-events:none;z-index:-1;
+  transform:translate(var(--rail-x),var(--rail-y));width:var(--rail-w);height:var(--rail-h);
+  transition:transform var(--slide) var(--ease-out),width var(--slide) var(--ease-out),height var(--slide) var(--ease-out);
+  border-radius:10px;background:#e5f5ef
+ }
+ [data-motion=standard] .navLinks[data-rail] button[aria-current]{background:transparent}
+ [data-motion=standard] .navLinks[data-rail] button:not([aria-current]):hover{background:#e5f5ef80}
+ [data-motion=standard] .workTabs[data-rail]::before{background:#007b68;border-radius:2px}
+ [data-motion=standard] .workTabs[data-rail] button.active{border-bottom-color:transparent}
+ [data-motion=standard] .reviewBoard .dimTabs[data-rail]::before{border-radius:12px;background:#eaf8f4;box-shadow:inset 0 0 0 1.4px #168b78}
+ [data-motion=standard] .reviewBoard .dimTabs[data-rail] button{background:transparent}
+ [data-motion=standard] .reviewBoard .dimTabs[data-rail] button[aria-pressed=true]{box-shadow:none;border-color:transparent}
+}
+[data-motion=light] :is(.soundMeter,.analysisSkeleton),[data-motion=off] :is(.soundMeter,.analysisSkeleton){display:none}
+[data-motion=light] :is(.spin,.refreshCoverage svg){animation:none!important}
+[data-motion]:not([data-motion=standard]) .launch button:hover{transform:none}
+[data-motion=off] *,[data-motion=off] *::before,[data-motion=off] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .soundMeter,.analysisSkeleton{display:none}
+ .studio .launch button:hover{transform:none}
+}
+
+/* M19 · Crystal is shared with the separate floating document. */
+.startPage .welcome{display:flex;align-items:center;gap:14px}
+.cr-pet{border:0;padding:0;background:none;cursor:pointer;border-radius:50%;display:flex}
+svg.crystal{display:block;width:var(--cr-size,32px);height:auto;overflow:visible;flex:none;pointer-events:none}
+.cr-home{--cr-size:88px}
+.cr-panel{--cr-size:128px;margin:auto}
+svg.cr-status{--cr-size:30px;display:inline-block;vertical-align:middle}
+.cr-overlay{--cr-size:25px}
+header .drag:has(.cr-overlay){display:flex;align-items:center;justify-content:center;gap:6px}
+.crystal:is(.cr-overlay,.cr-status) .cr-ground,.cr-smile,.cr-stars,.crystal[data-mood=done] .cr-eyes{display:none}
+.crystal[data-mood=done] :is(.cr-smile,.cr-stars){display:inline}
+.cr-body,.cr-orbit{transform-origin:250px 210px}
+.crystal[data-mood=error] .cr-body{transform:rotate(15deg)}
+.crystal[data-mood=thinking] .cr-orbit{opacity:1}
+.cr-orbit circle{fill:white;filter:drop-shadow(0 0 10px #dcff6a)}
+.crystal[data-mood=thinking] .cr-face{transform:translate(10px,-16px)}
+@media(max-width:1100px){.cr-home{--cr-size:68px}}
+@media(max-width:490px){header .drag:has(.cr-overlay){font-size:0;gap:0}}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=standard] .crystal:is(.cr-home,.cr-panel):is([data-mood=idle],[data-mood=thinking]) .cr-body{animation:crFloat 3.7s ease-in-out infinite}
+ [data-motion=standard] .cr-face{transform:translate(var(--eye-x,0px),var(--eye-y,0px));transition:transform .22s ease-out}
+ [data-motion=standard] .cr-eyes{animation:crBlink 8.3s infinite}
+ [data-motion=standard] .crystal[data-mood=thinking] .cr-orbit{animation:crSpin 2.8s linear infinite}
+ [data-motion=standard] .crystal[data-mood=thinking] .cr-face{animation:crLook 2.7s ease-in-out infinite alternate}
+ [data-motion=standard] .crystal[data-mood=done] .cr-body{animation:crHappy .62s ease-out}
+ [data-motion=standard] .cr-overlay[data-mood=listening] .cr-body{transition:transform .14s;transform:scale(calc(1 + var(--voice,0) * .11))}
+}
+@keyframes crFloat{0%,100%{transform:translateY(5px) rotate(-2deg)}50%{transform:translateY(-9px) rotate(-4deg)}}
+@keyframes crBlink{0%,27%,29.5%,75%,77.5%,100%{transform:scaleY(1)}28.2%,76.2%{transform:scaleY(.09)}}
+@keyframes crSpin{to{transform:rotate(360deg)}}
+@keyframes crLook{from{transform:translate(-14px,-16px)}to{transform:translate(14px,-16px)}}
+@keyframes crHappy{0%,65%,100%{transform:translateY(0)}30%{transform:translateY(-34px)}80%{transform:translateY(-8px)}}

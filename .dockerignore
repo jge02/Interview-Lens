@@ -1,9 +1,0 @@
-node_modules
-.next
-.env*
-*.tsbuildinfo
-.git
-*.log
-test-results
-
-public/readers

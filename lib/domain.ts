@@ -10,14 +10,14 @@ export type Profile = {
   company: string;
   title: string;
 };
-export type Job = { title: string; jd: string; standard?: string; topics?:string[]; required?:{ask:string;group:string}[] };
+export type Job = { criteria?:string[]; title: string; jd: string; standard?: string; topics?:string[]; required?:{ask:string;group:string;axis?:string}[] };
 export type Point = {
   name: string;
   ask: string;
   tip: string;
   source: string;
   group: string;
-  fixed?:boolean;
+  axis?:string; slot?:number; criterion?:boolean; fixed?:boolean;
   priority?: number;
   why?: string;
 };
@@ -32,22 +32,28 @@ export type Round = {
   edits: Record<number, string>;
   sources?: { text: string }[];
 };
+export type InterviewRecord={
+ id:string;name:string;kind:"实时转录"|"面试转录"|"AI 摘要"|"会议笔记";body:string;duration?:number;version:number;manual?:number[]
+}
 export type Session = {
-  prepareMs?:number;
-  overview?:import("./overview").Overview;
+ localStandards?:string;
+ records?:InterviewRecord[];selectedRecord?:string;
+  liveSummary?:string; prepareMs?:number;
+  overview?:import("./preparation/overview").Overview;
   answers?:string[];
   memo?:string;
   points:Point[];
   mode:string;
   focus?:string;
   imported?:string;
-  review?:import("./evidence").Review;
+  review?:import("./review/evidence").Review;
   job?:Job;
   direct?:boolean;
   revision?:number;
   basedOn?:number[];
 };
 export type Entry = {
+  invitationId?:string;
   task?:boolean
   created?:number
   contextText?:string
@@ -60,7 +66,7 @@ export type Entry = {
   resume: string;
   rounds: Round[];
   mode: string;
-  review?: import("./evidence").Review;
+  review?: import("./review/evidence").Review;
 };
 export type Example={id:string;role:string;dimension:string;content:string}
 export type Data = {

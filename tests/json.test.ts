@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {jsonMaterial} from "../lib/json"
-import {classify,titleFrom} from "../lib/assistant"
-import {extract} from "../lib/resume"
+import {jsonMaterial} from "../lib/materials/json"
+import {classify,titleFrom} from "../lib/providers/assistant"
+import {extract} from "../lib/materials/resume"
 
 test("JSON 简历与岗位自动识别姓名和岗位名称",()=>{
  const raw=JSON.stringify({

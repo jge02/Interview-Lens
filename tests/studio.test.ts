@@ -1,13 +1,13 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {classify,audit,summary} from "../lib/assistant"
+import {classify,audit,summary} from "../lib/providers/assistant"
 test("混合导入与标准隔离",()=>{
- assert.equal(classify("E_候选人简历.txt","对应面试文字记录的候选人"),"简历")
- assert.equal(classify("C_潜力素质与价值观标准.txt",""),"本地标准")
- assert.equal(classify("","A5 等级 Q4"),"本地标准")
+ assert.equal(classify("示例简历.txt","对应面试文字记录的候选人"),"简历")
+ assert.equal(classify("示例评分标准.txt",""),"本地标准")
+ assert.equal(classify("","X1 等级 Y2"),"本地标准")
  assert.equal(classify("","面试官：项目？\n候选人：模块"),"面试转录")
  assert.equal(classify("","任职要求：熟悉检索"),"岗位")
- assert.equal(classify("F_独立评价.txt","面试官：甲"),"历史评价")
+ assert.equal(classify("示例独立评价.txt","面试官：甲"),"历史评价")
 })
 const p={name:"个人职责",ask:"你的贡献？",source:"",group:"专业能力",tip:""}
 const items=[{p:0,quote:"候选人：团队完成",reason:"分工不明",level:3,line:1}]
@@ -20,8 +20,8 @@ test("反馈风险提示，不改动人工评分",()=>{
  assert(summary([p],items).includes("分工不明"))
 })
 
-import {normalizePreparation,preparationSchema} from "../lib/model"
-import {localOverview} from "../lib/overview"
+import {normalizePreparation,preparationSchema} from "../lib/providers/model"
+import {localOverview} from "../lib/preparation/overview"
 
 const points=Array.from({length:6},(_,i)=>({...p,group:["专业能力","潜力素质","价值观"][i%3],priority:i===0?3:1,name:"问题"+i,why:"项目"}))
 test("速览只保留简历里的工具，按优先级重排后仍指向原题",()=>{
@@ -50,7 +50,7 @@ test("仅提供岗位时不推测候选人经历",()=>{
  assert.deepEqual(localOverview("","开发",[]).fit,[])
 })
 
-import {outline} from "../lib/outline"
+import {outline} from "../lib/preparation/outline"
 const required=[{ask:"是否有 Java 开发经验？",group:"专业能力"}]
 test("岗位必问排在前面，移除重复问法，速览仍能关联原问题",()=>{
  const pool=points.map((pt,i)=>({...pt,ask:i===0?"你会不会 Java？":"问题"+i}))
@@ -67,7 +67,7 @@ test("固定必问超过六道也原样保留",()=>{
  assert.deepEqual(result.points.map(p=>p.ask),required.map(r=>r.ask))
 })
 
-import {candidateIdentity} from "../lib/resume"
+import {candidateIdentity} from "../lib/materials/resume"
 test("粘贴时只认候选人身份，排除面试官、普通回答和冲突姓名",()=>{
  const name=(body:string)=>candidateIdentity([{kind:"面试转录",body}])
  assert.equal(name("面试官：李宁\n候选人：陈乙\n陈乙：我负责代码。"),"陈乙")
@@ -80,7 +80,7 @@ test("粘贴时只认候选人身份，排除面试官、普通回答和冲突�
  assert.equal(name("面试官：说话人 A\n说话人 A：我叫李明。\n说话人 B：你好。"),"")
 })
 
-import {resolveExperience} from "../lib/overview"
+import {resolveExperience} from "../lib/preparation/overview"
 test("经历按时间排序，能力与问题不串公司",()=>{
  const resume="工作经历\n2020.02 - 2021.09 | 蓝山科技 | 前端开发\n负责使用 JavaScript 开发活动页面\n2022.05 - 至今 | 星辰科技 | 后端工程师\n使用 Java 和 Kafka 优化订单服务，延迟降低 30%"
  const e=resolveExperience(resume,[{...p,ask:"你会 Java 吗？"},{...p,ask:"请介绍活动页面",source:"开发活动页面"}])

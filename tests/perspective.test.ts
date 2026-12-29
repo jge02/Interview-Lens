@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {secondView,historyGaps,factsFor} from "../lib/perspective"
-import {verifyFindings} from "../lib/verify"
-import {split} from "../lib/transcript"
-import type {Review} from "../lib/evidence"
+import {secondView,historyGaps,factsFor} from "../lib/review/perspective"
+import {verifyFindings} from "../lib/review/verify"
+import {split} from "../lib/materials/transcript"
+import type {Review} from "../lib/review/evidence"
 const points=["个人职责","指标口径","项目贡献"].map(name=>({name,group:"专业能力",ask:name,tip:"",source:""}))
 const text=["候选人：我独立开发了系统，准确率百分之九十五。","候选人：框架同事搭好了，我负责接入。","候选人：评测是我自己看的。","候选人：我发现用词不同，我加了别名映射。"].join("\n")
 const items=[2,3,2].map((line,p)=>({p,line,quote:text.split("\n")[line-1],reason:"核实",level:p===1?1:3,otherLine:1}))
@@ -44,7 +44,7 @@ test("模型提示只能用于引用检查通过的条目，不能代替选择�
  assert.equal(secondView(points,{...review,items:out.items.slice(0,1),scores:[4]},0)[0]?.message,"尚未说明独立设计范围")
 })
 
-import {audit} from "../lib/assistant"
+import {audit} from "../lib/providers/assistant"
 test("待核实栏不应掩盖综合评价的无条件数字断言",()=>{
  const feedback="独立完成客服系统，准确率95%，整体不错。\n待核实事项：样本数量和对照条件。"
  const hint=audit(points,{...review,feedback}).find(x=>x.label==="数据来源")
@@ -52,7 +52,7 @@ test("待核实栏不应掩盖综合评价的无条件数字断言",()=>{
  assert(!audit(points,{...review,feedback:feedback.replace(hint.replace,hint.with)}).some(x=>x.label==="数据来源"))
 })
 
-import {reasonGroups} from "../lib/perspective"
+import {reasonGroups} from "../lib/review/perspective"
 test("已说明与未说明分组保留否定和数字",()=>{
  const groups=reasonGroups("提到失败走重试和补偿任务，另称重试超次进补偿队列；未说明对账补偿任务个人分工与重试边界。")
  assert.equal(groups.shown.length,1)
@@ -61,7 +61,7 @@ test("已说明与未说明分组保留否定和数字",()=>{
  assert.equal(reasonGroups("尚无可定位的相关记录。").shown.length,0)
 })
 
-import {dimension} from "../lib/planning"
+import {dimension} from "../lib/preparation/planning"
 test("技术主题不填补价值观，保留明确的责任行为和自定义必问",()=>{
  const p={...points[0],group:"价值观",name:"接口文档与测试",ask:"如何编写接口文档，如何测试？"}
  assert.equal(dimension(p),"专业能力")
