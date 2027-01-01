@@ -1,8 +1,41 @@
-# Interview Lens ｜ 面试演示与功能索引
+# Interview Lens
 
-Interview Lens 是给面试官使用的 Windows 桌面工作台。它把岗位要求、候选人回答和评价依据放在同一场面试里，最后由面试官打分并确认反馈。
+给面试官的 Windows 桌面助手。面试前根据简历和岗位准备问题，面试中看转录、按需追问，面试后对照原文评分并整理反馈。
+
+[![下载最新版 · Windows x64 中文完整版](docs/download-windows.svg)](https://github.com/jge02/Interview-Lens/releases/latest/download/Interview-Lens-Setup.exe)
+
+[直接下载安装包](https://github.com/jge02/Interview-Lens/releases/latest/download/Interview-Lens-Setup.exe) · [版本说明与文件校验](https://github.com/jge02/Interview-Lens/releases/latest) · [功能与代码索引](#按界面找模块)
+
+**Windows 64 位** · 中文安装向导 · 内置本地语音识别 · 无需安装 Python、Node.js 或 Docker
+
+## 第一次使用
+
+1. **下载**　点上方绿色按钮，等待 `Interview-Lens-Setup.exe` 下载完成。只需这一个文件。
+2. **安装**　双击文件，选择安装位置，按需勾选桌面快捷方式。核对后点「安装」。
+3. **打开**　在开始菜单搜索「Interview Lens 正式版」。想先体验分析流程，可以复制下方的[示例转录](#可直接粘贴的演示转录)，在工作台点「分析已有面试」。
+
+> 1.3.0 中文完整版约 344 MB，未做数字签名。Windows 可能显示未知发布者提示，请先核对下载来源和版本说明中的 SHA-256。
+
+![面试工作台，使用虚构数据演示开始新面试和分析已有面试两个入口](docs/workbench.png)
+
+## 选择适合你的入口
+
+| 你手里的材料 | 从哪里开始 | 接下来怎么做 |
+| --- | --- | --- |
+| 简历和岗位说明 | **开始新面试** | 生成提纲。面试中按 `Alt + Q` 开关悬浮窗，选中回答后按 `Alt + Shift + Q` 追问。 |
+| 面试转录或 AI 总结 | **分析已有面试** | 导入材料，核对发言人和内容后开始分析。 |
+| 实时转录和补充材料 | **面试记录** | 在同一场面试中补充材料，确认本次分析要用的内容。 |
+
+分析完成后，点击考察点查看原文和证据，再由面试官评分、确认反馈。
+
+### 数据与隐私
+
+- 本地 SenseVoice 转写无需密钥。使用 DeepSeek、千问或 QQ 邮箱时，请先在软件中配置对应服务。
+- 启用云端功能后，相关材料或语音会发送到对应服务。录制前请取得同意，上传前请确认授权并脱敏。详见[使用与数据](#使用与数据)。
 
 - **示例数据**　公开版的默认考察点是为虚构项目团队编写的示例，仅供功能演示。个人标准、面试记录和密钥保存在本机，请勿提交到仓库。
+
+## 开发与演示指南
 
 **现场改功能**　按 `Ctrl + F` 搜界面上的词，找到编号，点击编号可跳到 [README.AI.md](README.AI.md) 的同名模块。AI 能读取项目时，直接说编号和要求即可。右栏是**改动示例**，可替换成面试官的原话。
 
@@ -161,7 +194,7 @@ Interview Lens 是给面试官使用的 Windows 桌面工作台。它把岗位�
 ### 测试归档与本机文件
 
 - 当前桌面测试入口是 `npm run smoke`，它通过 [启动器](desktop/launch.cjs) 运行 [桌面回归](tests/desktop.mjs)。旧网页版脚本归档在 `tests/legacy/`，其中的 `smoke.mjs` 不参与上述命令。
-- 开发版不需要安装包或 `win-unpacked`。默认构建输出在 `.local/release/`。请选择文件名以 `-Wizard.exe` 结尾的安装包。打开后可选择安装目录，默认不创建桌面快捷方式。确认安装后可从开始菜单的「Interview Lens 正式版」打开。开发版改动不会自动更新旧安装包。
+- 开发版不需要安装包或 `win-unpacked`。默认构建输出在 `.local/release/`。本机构建的向导文件名以 `-Wizard.exe` 结尾，发布时将同一文件命名为 `Interview-Lens-Setup.exe`。打开后可选择安装目录，默认不创建桌面快捷方式。确认安装后可从开始菜单的「Interview Lens 正式版」打开。开发版改动不会自动更新旧安装包。
 - 退出应用后，`.next/` 可由下次启动重新生成。不要整目录删除 `.local/`、`.desktop-next/` 或用户配置目录，其中可能有运行环境、历史配置、数据库和备份。
 
 ## 来源与依赖
