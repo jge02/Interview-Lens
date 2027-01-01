@@ -182,6 +182,11 @@ try{
  await click("工作台")
  await click("开始新面试")
  await input()
+ assert.equal(await p.locator(".jobFields .editTag").count(),1)
+ await p.getByLabel("添加专业能力考察点",{exact:true}).fill("测试验证，数据清洗")
+ await p.getByRole("heading",{name:"开始新面试"}).click()
+ await p.getByRole("button",{name:"移除专业能力考察点 数据清洗"}).click()
+ assert.equal(await p.locator(".jobFields .editTag").count(),2)
  await shot("import");await narrow("import")
  await click("生成速览与提纲")
  await p.locator(".prepCard").first().waitFor()
@@ -260,7 +265,7 @@ try{
  const press=async text=>w.getByText(text,{exact:true}).click()
  const overlayButton=name=>w.getByRole("button",{name,exact:true})
  assert.equal(await w.locator("form").count(),0)
- assert.deepEqual(await w.locator(".axisBar button[aria-expanded]").allTextContents(),["专业能力0/3","潜力素质0/5","价值观0/4"])
+ assert.deepEqual(await w.locator(".axisBar button[aria-expanded]").allTextContents(),["专业能力0/2","潜力素质0/5","价值观0/4"])
  await w.locator(".axisBar button").nth(1).click()
  assert.equal(await w.locator(".axisMenu button").count(),5)
  await w.locator(".axisMenu button").last().click()
@@ -454,6 +459,15 @@ try{
   await p.locator(".analysisWait").waitFor()
   await click("返回工作台")
   await p.locator('.historyLine [data-state="分析中"]').first().waitFor()
+  await p.locator(".homeFilters button").last().click()
+  assert.equal(await p.locator('.historyLine [data-state="已完成"]').count(),0)
+  const phase=p.getByLabel("筛选未完成状态")
+  if(await phase.count()){
+   await phase.selectOption("分析中")
+   assert.equal(await p.locator('.historyLine [data-state]:not([data-state="分析中"])').count(),0)
+   await phase.selectOption("")
+  }
+  await p.locator(".homeFilters button").first().click()
   await p.locator(".historyLine").first().click()
   await p.locator(".analysisWait time").waitFor()
   if(dev){
@@ -498,6 +512,14 @@ try{
   console.log("background navigation, concurrent save, draft, completion and unread pass")
  }
  await p.locator(".reviewBoard").waitFor()
+ const exampleRow=p.locator(".factRow").filter({has:p.locator(".evidenceBrief small")}).first()
+ if(await exampleRow.count()){
+  const snippet=await exampleRow.locator(".evidenceBrief small").evaluate(el=>el.lastChild.textContent)
+  await exampleRow.click()
+  assert((await p.locator(".factDialog[open]").textContent()).includes(snippet))
+  await p.keyboard.press("Escape")
+  await p.locator(".factDialog[open]").waitFor({state:"hidden"})
+ }
  const saved=(await data()).apps[0]
  assert(saved.review.text.includes("9点"))
  assert(!/测试回复|模拟追问|还要核实什么/.test(saved.review.text))
@@ -510,7 +532,7 @@ try{
  await p.getByText("查看面试记录",{exact:true}).click()
  await p.locator(".recordRow input").first().check()
  await p.locator(".recordRow").first().locator("input:checked").waitFor()
- p.on("dialog", d=>d.accept())
+
  let simulateFailure=dev&&!live
  if(simulateFailure)await p.route("**/api",async route=>{
    const req=route.request()
@@ -521,6 +543,13 @@ try{
    await route.fallback()
  })
  await click("重新分析 →")
+ const prompt=p.getByRole("dialog",{name:"重新分析面试？"})
+ await prompt.waitFor()
+ assert(await prompt.getByText("取消",{exact:true}).evaluate(el=>document.activeElement===el))
+ await p.keyboard.press("Escape")
+ await prompt.waitFor({state:"hidden"})
+ await click("重新分析 →")
+ await prompt.getByRole("button",{name:"重新分析",exact:true}).click()
  if(dev&&!live){
   await p.getByText("模拟中断",{exact:true}).waitFor()
   await click("查看上次报告（只读）")
@@ -545,4 +574,37 @@ try{
  await p.locator(".reviewBoard").waitFor()
  assert((await data()).apps[0].review.notes)
  console.log("direct import confirmation and selected-only reanalysis pass")
+ if(dev&&!live){
+  const before=await data()
+  const created=before.apps[0]
+  const title="模拟删除测试"+Date.now()
+  await click("常用岗位")
+  await click("手动填写岗位信息 →")
+  await p.getByPlaceholder("请输入面试岗位").fill(title)
+  await click("加入岗位库")
+  const removeJob=p.getByRole("button",{name:"删除岗位 "+title,exact:true})
+  await removeJob.click()
+  const modal=p.locator("dialog.lensPrompt[open]")
+  await modal.getByText("取消",{exact:true}).click()
+  assert((await data()).jobs.some(j=>j.title===title))
+  await removeJob.click()
+  await modal.getByText("删除岗位",{exact:true}).click()
+  await removeJob.waitFor({state:"detached"})
+  assert.equal((await data()).jobs.some(j=>j.title===title),false)
+  assert.equal((await data()).apps.length,before.apps.length)
+  await click("历史记录")
+  const row=p.locator(".historyItem").first()
+  assert.equal(await row.locator("strong").innerText(),created.name)
+  const count=await p.locator(".historyItem").count()
+  await row.locator(".deleteItem").click()
+  await p.keyboard.press("Escape")
+  await modal.waitFor({state:"hidden"})
+  assert.equal(await p.locator(".historyItem").count(),count)
+  await row.locator(".deleteItem").click()
+  await modal.getByText("删除面试记录",{exact:true}).click()
+  await p.waitForFunction(n=>document.querySelectorAll(".historyItem").length===n-1,count)
+  assert.deepEqual((await data()).apps.map(a=>a.id),before.apps.slice(1).map(a=>a.id))
+  console.log("Deletion cancellation, confirmation, persistence and isolation passed")
+ }
+
 }catch(err){console.log(err.stack);process.exitCode=1}finally{await browser.evaluate(({BrowserWindow,app})=>{for(const w of BrowserWindow.getAllWindows())w.destroy();app.quit()}).catch(()=>{});await browser.close().catch(()=>{})}

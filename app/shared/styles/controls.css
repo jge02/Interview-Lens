@@ -1,0 +1,205 @@
+/* Shared actions. Keep navigation tabs and scoring choices in their feature styles. */
+.btn,
+.buttons .btn {
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--type-control);
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1px solid var(--control-line);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.btn:hover:not(:disabled) {
+  background: var(--mint);
+  border-color: #91cbbf;
+  color: var(--teal-hover);
+}
+.btn.primary,
+.btn.danger {
+  color: white;
+  background: var(--teal);
+  border-color: transparent;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--teal-hover);
+  border-color: transparent;
+  color: white;
+}
+.btn.danger {
+  background: var(--danger);
+}
+.btn.danger:hover:not(:disabled) {
+  color: white;
+  background: var(--danger-hover);
+  border-color: transparent;
+}
+.btn.dangerText {
+  color: var(--danger);
+}
+.btn.dangerText:hover:not(:disabled) {
+  color: var(--danger-hover);
+  background: #fff2f2;
+  border-color: #efbbc1;
+}
+.studio :is(.liveLens, .importActions, .feedbackLayout, .recordPanel, .entryPair) .btn {
+  min-height: 36px;
+  padding: 7px var(--space-3);
+  font-size: var(--type-help);
+}
+.studio :is(.buttons, .importActions) {
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.studio :is(.useTurn, .helperTabs button, .standardChips button, .selectedTurn) {
+  border-radius: var(--control-radius);
+  min-height: 28px;
+}
+.studio
+  :is(input:not([type]), input[type="text"], input[type="password"], input[type="email"], textarea, select) {
+  border-radius: var(--control-radius);
+  font-size: var(--type-control);
+}
+.studio :is(.intake textarea, .recordEdit textarea, .feedbackLayout textarea, .liveGrid textarea) {
+  font-size: var(--type-body);
+  line-height: 1.6;
+}
+.studio .taskTitle h1,
+.studio .heading h1,
+.studio .welcome h1 {
+  font-size: var(--type-title);
+  line-height: 1.4;
+}
+.studio .leadQuestion h3,
+.studio .leadQuestion strong {
+  font-size: var(--type-section);
+  line-height: 1.55;
+}
+.studio .heading,
+.studio .taskTitle,
+.studio .recentTasks > .line {
+  margin-bottom: var(--space-4);
+}
+.studio .navLinks button,
+.studio .mode {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.studio .navLinks button[aria-current] {
+  color: var(--teal-hover);
+}
+:is(button, summary, input, textarea, select, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+body:has(.lensDialog[open]) {
+  overflow: hidden;
+}
+dialog.lensDialog {
+  margin: auto;
+  width: min(456px, 94vw);
+  max-height: 85vh;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--dialog-radius);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--dialog-shadow);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.lensDialog::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(3px);
+}
+.lensDialog > h2 {
+  font-size: var(--type-section);
+  line-height: 1.45;
+  margin: 0;
+}
+.lensDialog > p {
+  margin: var(--space-3) 0 var(--space-6);
+  font-size: var(--type-control);
+  line-height: 1.7;
+}
+.lensDialog > .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .studio .taskTitle h1,
+  .studio .heading h1,
+  .studio .welcome h1 {
+    font-size: 20px;
+  }
+  .studio .navLinks button,
+  .studio .mode {
+    padding: var(--space-2);
+  }
+  .studio .btn {
+    padding: 7px 10px;
+    font-size: var(--type-help);
+    min-height: 36px;
+  }
+  .lensDialog:not(.factDialog) {
+    padding: var(--space-4);
+  }
+}
+
+.historyItem,
+.jobItem {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.historyItem + .historyItem,
+.jobItem {
+  border-top: 1px solid var(--line);
+}
+.historyItem .historyLine,
+.jobItem .list {
+  flex: 1;
+  min-width: 0;
+  border-bottom: none;
+}
+.historyItem .historyLine strong,
+.historyItem .historyLine span,
+.jobItem .list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobItem .list svg {
+  flex-shrink: 0;
+}
+.studio .deleteItem {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 2px 0 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #617888;
+  cursor: pointer;
+}
+.historyItem .deleteItem {
+  margin-right: 14px;
+}
+.studio .deleteItem:is(:hover, :focus-visible):enabled {
+  color: #b33228;
+  background: #fff2ef;
+  border-color: #f6cfc7;
+}
+.studio .deleteItem:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

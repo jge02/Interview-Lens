@@ -10,7 +10,8 @@ export type Profile = {
   company: string;
   title: string;
 };
-export type Job = { criteria?:string[]; title: string; jd: string; standard?: string; topics?:string[]; required?:{ask:string;group:string;axis?:string}[] };
+export type SkillNote = {name:string;detail:string;quote:string}
+export type Job = { skillNotes?:SkillNote[]; criteria?:string[]; title: string; jd: string; standard?: string; topics?:string[]; required?:{ask:string;group:string;axis?:string}[] };
 export type Point = {
   name: string;
   ask: string;

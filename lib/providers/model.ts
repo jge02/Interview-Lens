@@ -10,6 +10,10 @@ export const pointSchema = z.object({
   tip: z.string(),
   source: z.string(),
 });
+export class ModelHttpError extends Error{
+ constructor(public readonly status:number){super("模型请求失败（" + status + "），请重试或手动核对。")}
+}
+export class ModelFormatError extends Error {}
 export type ModelTiming = {modelMs:number; attempts:number}
 export type AskOptions = { thinking?: boolean; model?: string; timeoutMs?: number }
 export async function ask<T>(
@@ -52,13 +56,13 @@ export async function ask<T>(
         }),
       });
       if (!res.ok)
-        throw Error("模型请求失败（" + res.status + "），请重试或手动核对。");
+        throw new ModelHttpError(res.status);
       try {
         return schema.parse(
           JSON.parse((await res.json()).choices[0].message.content),
         );
       } catch {
-        if (i) throw Error("模型两次返回无效格式，原文已保留，请手动核对。");
+        if (i) throw new ModelFormatError("模型两次返回无效格式，原文已保留，请手动核对。");
       }
     } finally {
       if(timing) timing.modelMs+=Math.round(performance.now()-start)
@@ -110,7 +114,7 @@ export function normalizePreparation(result:z.infer<typeof preparationSchema>,re
 export async function prepare(job:import("../domain").Job, resume: string, context:unknown, timing?:ModelTiming, key?:string, options?:AskOptions) {
   const result = await ask(
     preparationSchema,
-    'context.verify是前序反馈留下的证据缺口，优先用中性问题核实，不推断候选人表现。job.required是已固定的必问，系统另行原样加入，不要重复这些问题或换个说法重复。job.topics是岗位考察重点。job.criteria 是三组逗号分隔的固定考点。严格生成六题，前3题分别对应专业能力前3项，后2题分别对应潜力素质前2项，最后1题对应价值观第1项。潜力素质若仅有一项，第5题改用尚未覆盖的其他考点，禁止虚构考点。group填所属维度，name逐字复制该项名称。不得自行换类。每题只问一个问题，口语化，控制在45字以内。priority按重要性填1到3。why说明该问题如何验证考点。每题结合岗位要求与简历里的具体项目或结果，避免重复已验证内容，优先核实矛盾与未覆盖的岗位要求。前轮转录和笔记只作线索，不能当成本轮回答。不得猜测历史评分、结论或虚构历史。只谈工作相关经历，禁止编造个人经历，缺失信息时用情景题。同时生成候选人速览。experience最多4段，按时间倒序，优先工作和实习，无工作时用代表项目。org、role、dates、work只能从同一段简历连续逐字摘录，work选能体现本人行动或效果的短句。无职位、时间填空字符串，无明确公司或项目名称则跳过。questions只列直接针对这段经历的问题在本次points中的序号，从1开始，无关则空数组，禁止按顺序凑数。只根据本次简历描述工作经历和工具，禁止引用历史评价、推断熟练度、性格、身份、匹配分数或录用倾向。仅从job.jd逐字摘出最多4项不同要求，need必须是原文中连续完整的关键词或短语，不得改写或根据岗位名、标准补充，jd为空则fit为空数组，逐项关联到最相关的题目序号，从1开始。status只能是有相关经历、待核实、未提及。明确有项目实践用有相关经历，只有关键词或分工、指标不明用待核实，未提及不代表不会。{"overview":{"intro":"32字内概括方向，不重复经历","experience":[{"org":"公司或项目名","role":"职位","dates":"起止时间","work":"30字内工作原文","questions":[1,3]}],"skills":["简历中原样出现的技能或工具，最多6个"],"fit":[{"need":"从job.jd连续摘录，12字以内","status":"待核实","detail":"25字内概述简历依据或待确认信息","question":1}]},"points":[{"group":"专业能力","priority":1,"name":"对应考点原名","ask":"中性问法","why":"25字内说明依据，有历史时注明线索","tip":"30字内说明观察点及不确定之处","source":"简历短句逐字摘录，无则空字符串"}]}',
+    'context.verify是前序反馈留下的证据缺口，优先用中性问题核实，不推断候选人表现。job.required是已固定的必问，系统另行原样加入，不要重复这些问题或换个说法重复。job.topics是岗位考察重点。job.criteria 是三组逗号分隔的固定考点。严格生成六题，依次覆盖专业能力前3项、潜力素质前2项、价值观第1项。专业能力为空或不足3项时仅使用所列项，空位从潜力素质或价值观未覆盖项中补足，不得额外推导专业考点。潜力素质若仅有一项，第5题改用尚未覆盖的其他考点，禁止虚构考点。group填所属维度，name逐字复制该项名称。不得自行换类。每题只问一个问题，口语化，控制在45字以内。priority按重要性填1到3。why说明该问题如何验证考点。每题结合岗位要求与简历里的具体项目或结果，避免重复已验证内容，优先核实矛盾与未覆盖的岗位要求。前轮转录和笔记只作线索，不能当成本轮回答。不得猜测历史评分、结论或虚构历史。只谈工作相关经历，禁止编造个人经历，缺失信息时用情景题。同时生成候选人速览。experience最多4段，按时间倒序，优先工作和实习，无工作时用代表项目。org、role、dates、work只能从同一段简历连续逐字摘录，work选能体现本人行动或效果的短句。无职位、时间填空字符串，无明确公司或项目名称则跳过。questions只列直接针对这段经历的问题在本次points中的序号，从1开始，无关则空数组，禁止按顺序凑数。只根据本次简历描述工作经历和工具，禁止引用历史评价、推断熟练度、性格、身份、匹配分数或录用倾向。仅从job.jd逐字摘出最多4项不同要求，need必须是原文中连续完整的关键词或短语，不得改写或根据岗位名、标准补充，jd为空则fit为空数组，逐项关联到最相关的题目序号，从1开始。status只能是有相关经历、待核实、未提及。明确有项目实践用有相关经历，只有关键词或分工、指标不明用待核实，未提及不代表不会。{"overview":{"intro":"32字内概括方向，不重复经历","experience":[{"org":"公司或项目名","role":"职位","dates":"起止时间","work":"30字内工作原文","questions":[1,3]}],"skills":["简历中原样出现的技能或工具，最多6个"],"fit":[{"need":"从job.jd连续摘录，12字以内","status":"待核实","detail":"25字内概述简历依据或待确认信息","question":1}]},"points":[{"group":"专业能力","priority":1,"name":"对应考点原名","ask":"中性问法","why":"25字内说明依据，有历史时注明线索","tip":"30字内说明观察点及不确定之处","source":"简历短句逐字摘录，无则空字符串"}]}',
     { job, resume, context }, timing, key, options,
   );
   return normalizePreparation(result,resume,job.jd)

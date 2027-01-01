@@ -3,7 +3,7 @@ import type {Review,Finding} from "./evidence"
 import {split} from "../materials/transcript"
 import {dimension,dimensions,evidenceDimension} from "../preparation/planning"
 
-export const evidenceStates=["未覆盖","依据有限","有依据","有出入"]
+export const evidenceStates=["未覆盖","依据有限","有依据","待核实"]
 export type Fact={title:string;level:number;reason:string;items:Finding[];lines:number[];extra?:boolean}
 export type Hint={title:string;message:string;line?:number;point?:number}
 const order=[3,1,2,0]

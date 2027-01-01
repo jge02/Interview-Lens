@@ -1,3 +1,4 @@
+import {reasonGroups} from "./perspective"
 import {z} from "zod"
 import type {Finding} from "./evidence"
 import type {split} from "../materials/transcript"
@@ -15,6 +16,7 @@ const item = z.object({
   p:z.number().int(), level:z.number().int().min(0).max(3),
   line:z.number().int().nullish(), otherLine:z.number().int().nullish(),
   check:z.string().trim().max(100).optional().catch(undefined),
+  proofs:z.array(z.object({claim:z.string().trim().min(1).max(300),line:z.number().int().positive(),excerpt:z.string().trim().min(1).max(120)})).max(8).optional().catch(undefined),
   ...citation, reason:z.string().trim().min(1).max(800)
 })
 
@@ -36,7 +38,20 @@ export function verifyFindings(base:Finding[],rows:ReturnType<typeof split>,raw:
     if([row,other].some(r=>r?.question!==undefined&&r.question!==f.p))return fallback("笔记属于其他问题")
     if(!matchesRow(row,x))return fallback("引文与原文不一致")
     if(x.otherLine&&x.otherLine!==row.line&&!rows[x.otherLine-1]?.speaker)return fallback("对照行缺失或发言人不符")
+    const groups=reasonGroups(x.reason)
+    const claims=[...groups.shown,...groups.conflict,...groups.note]
+    const proofs:NonNullable<Finding["proofs"]>=[]
+    for(const proof of x.proofs||[]){
+      const source=rows[proof.line-1]
+      if(!source?.speaker || ![row.line,other?.line].includes(proof.line))continue
+      const claim=claims.find(t=>t.replace(/[。！？]+$/,"")===proof.claim.replace(/^(已说明|有出入|判断边界)[：:]\s*/,"").replace(/[。！？]+$/,""))
+      if(!claim||proof.excerpt.length<Math.min(6,source.body.length)||!source.body.includes(proof.excerpt)||!source.quote.includes(proof.excerpt)||source.quote.indexOf(proof.excerpt)!==source.quote.lastIndexOf(proof.excerpt))continue
+      if(!proofs.some(p=>p.claim===claim&&p.line===proof.line&&p.excerpt===proof.excerpt))proofs.push({...proof,claim})
+    }
+    if(!proofs.length&&claims.length===1&&x.anchor&&row.quote.includes(x.anchor)&&row.quote.indexOf(x.anchor)===row.quote.lastIndexOf(x.anchor)&&!x.proofs?.length)
+      proofs.push({claim:claims[0],line:row.line,excerpt:x.anchor})
     return {p:f.p,level:x.level,line:row.line,quote:row.quote,reason:x.reason,
+      ...(proofs.length?{proofs}:{}),
       ...(x.check&&!/评分|录用|通过面试|淘汰|建议给|[1-5]分/.test(x.check)?{check:x.check}:{}),
       otherLine:x.otherLine&&x.otherLine!==row.line?x.otherLine:undefined}
   })

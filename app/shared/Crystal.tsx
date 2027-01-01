@@ -1,4 +1,4 @@
-import {memo,useContext,useEffect,useId,useRef} from "react"
+import {memo,useCallback,useContext,useEffect,useId,useRef} from "react"
 import {MotionContext} from "./motion"
 
 type Props={place:"home"|"panel"|"overlay"|"status";mood?:"idle"|"thinking"|"listening"|"done"|"error";invitations?:number}
@@ -10,18 +10,18 @@ export const Crystal=memo(function Crystal({place,mood="idle",invitations=0}:Pro
  const motion=useContext(MotionContext)
  const small=place!=="home"&&place!=="panel"
  const last=useRef(invitations)
- function bounce(){
+ const bounce=useCallback(()=>{
   const node=ref.current?.querySelector(".cr-bounce")
   if(!node||motion!=="standard")return
   node.getAnimations().forEach(a=>a.cancel())
   node.animate([{transform:"translateY(0)"},{transform:"translateY(-32px)",offset:.3},
    {transform:"translateY(2px)",offset:.62},{transform:"translateY(-7px)",offset:.8},{transform:"translateY(0)"}],
    {duration:610,easing:"ease-out"})
- }
+ },[motion])
  useEffect(()=>{
   if(invitations>last.current)bounce()
   last.current=invitations
- },[invitations])
+ },[invitations,bounce])
  useEffect(()=>{
   const node=ref.current
   if(!node)return

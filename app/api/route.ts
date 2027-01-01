@@ -1,7 +1,11 @@
+import {deleteInterview,deleteTemplate} from "../../lib/deletion"
 import {axisFor,validate,standardText} from "../../lib/preparation/standards"
 import {recordsFor,analysisInput} from "../../lib/materials/records"
 import {checkQwen} from "../../lib/providers/qwen"
 import {deepseek,networkMessage,checkDeepseek,readMode,saveMode} from "../../lib/providers/providerNetwork"
+import {classify} from "../../lib/providers/assistant"
+import {extractJob,extractionError,skillNote} from "../../lib/providers/jobExtraction"
+import {savedTemplate,selectedSkills,withSkills} from "../../lib/preparation/jobSkills"
 import {framework,targets,splitNames} from "../../lib/preparation/axes"
 import {localLabels} from "../../lib/preparation/privateAxes"
 import {historyGaps} from "../../lib/review/perspective"
@@ -13,11 +17,9 @@ import {combine,verifiedSpeakers} from "../../lib/materials/transcript"
 import {
   rubric,
   local,
-  report,
   safe,
   split,
 } from "../../lib/review/evidence";
-import {summary} from "../../lib/providers/assistant";
 import {verifyFindings,discoveries} from "../../lib/review/verify";
 import {ask} from "../../lib/providers/model";
 import { NextRequest, NextResponse } from "next/server";
@@ -29,19 +31,19 @@ import { prepare } from "../../lib/providers/model";
 import { redact } from "../../lib/materials/resume";
 export const runtime = "nodejs";
 const short = z.string().trim().max(150);
-const topics=z.array(z.string().trim().min(1).max(40)).max(20)
+const topics=z.array(z.string().trim().min(1).max(500)).max(20)
 const recordSchema=z.object({
  id:z.string().min(1).max(80),name:z.string().min(1).max(300),body:z.string().max(1000000),
  kind:z.enum(["实时转录","面试转录","AI 摘要","会议笔记"]),duration:z.number().nonnegative().optional(),
  version:z.number().int().positive(),manual:z.array(z.number().int().nonnegative()).optional()
 })
 const job = z.object({
+  skillNotes:z.array(skillNote).max(5).optional(),
   criteria:z.array(z.string().max(500)).max(3).optional(),
   title: short.min(1),
   topics:topics.optional(),
   required:z.array(z.object({axis:z.string().max(220).optional(),ask:z.string().trim().min(1).max(300),group:z.enum(["专业能力","潜力素质","价值观"])})).max(30).optional(),
   jd: z.string().trim().max(10000),
-  standard: z.string().trim().max(3000).optional(),
 });
 const profile = z.object({
   name: short.min(1),
@@ -137,7 +139,7 @@ export async function POST(req: NextRequest) {
       const contextLive={
         job:job.title,jd:job.jd.slice(0,6000),resume:redact(a.resume,a.profile).slice(0,8000),
         overview:session.overview?redact(JSON.stringify(session.overview),a.profile).slice(0,4000):undefined,
-        standard:job.standard||rubric,criteria:job.criteria,topics:job.topics,focus:session.focus,
+        standard:rubric,skillNotes:job.skillNotes,criteria:job.criteria,topics:job.topics,focus:session.focus,
         outline:session.points.map((p,i)=>({i,name:p.axis||p.name,group:dimension(p),ask:p.ask,why:p.why,tip:p.tip})),
         active:z.string().max(1500).optional().parse(b.active),
         gaps:z.array(z.string().max(320)).max(30).optional().parse(b.gaps),
@@ -234,6 +236,20 @@ export async function POST(req: NextRequest) {
       jobs.delete(token)
       return reply(id,rev+1,d,job.message)
     }
+    if(b.op==="deleteInterview"){
+      if(!b.id||b.round===undefined)return fail("请指定要删除的面试场次。")
+      const linked=[...jobs].filter(([,job])=>job.workspace===id&&job.candidate===b.id&&job.index===index)
+      if(linked.some(([,job])=>!job.error&&!job.ready))return fail("面试正在分析，请在完成后删除。",409)
+      if(!deleteInterview(d,b.id,index))return fail("该面试记录已不存在，请刷新列表。",404)
+      await save(id,rev,d)
+      for(const [token] of linked)jobs.delete(token)
+      return reply(id,rev+1,d,"已删除面试记录")
+    }
+    if(b.op==="deleteJob"){
+      if(typeof b.title!=="string"||!b.title.trim()||!deleteTemplate(d,b.title))return fail("该岗位已不存在，请刷新列表。",404)
+      await save(id,rev,d)
+      return reply(id,rev+1,d,"已删除岗位模板")
+    }
     const execute=async(background?:AnalysisJob)=>{
     if(b.op==="records"){
       const s=d.apps.find(x=>x.id===b.id)?.sessions?.[index]
@@ -262,24 +278,29 @@ export async function POST(req: NextRequest) {
       d.examples??=[]
       if(b.remove===true)d.examples=d.examples.filter(x=>x.id!==b.id)
       else d.examples.unshift({id:crypto.randomUUID(),role:short.min(1).parse(b.role),dimension:short.min(1).parse(b.dimension),content:z.string().trim().min(1).max(600).parse(b.content)})
-    }else if (b.op === "describe") {
-      const inputJob=job.extend({title:short,jd:z.string().trim().max(30000)}).parse(b.job)
+    }else if (b.op === "describe" || b.op==="extractSkills") {
+      const parsed=z.object({title:short.default(""),jd:z.string().trim().max(30000)}).safeParse(b.job)
+      if(!parsed.success)return fail(parsed.error.issues.some(i=>i.path[0]==="jd"&&i.code==="too_big")?"岗位原文超过 30000 字，请精简后再提取。":"请检查岗位名称和岗位原文。")
+      const inputJob=parsed.data
+      if(classify("",inputJob.jd)==="本地标准")return fail("内部标准请在工作偏好中载入。")
       if(!inputJob.jd && !inputJob.title)return fail("请填写岗位名称或岗位描述")
       if(!key)return fail("请配置 DeepSeek 密钥")
       if(Date.now()-d.since>3600000){d.calls=0;d.since=Date.now()}
       if(d.calls>=25)return fail("模型调用额度已用完")
       d.calls++
       try{
-        const result=await ask(z.object({topics:topics.catch([]),title:short.min(1),jd:z.string().trim().min(1).max(10000),hard:short.min(1),soft:short.min(1),values:short.min(1),evidence:short.min(1)}),
-          '从整份招聘信息中提取岗位名称，按岗位职责、任职要求、加分项分行整理jd。保留原文的年限、学历、技术栈、数字、必备和可选区别，不编造缺失要求，忽略广告和联系方式。只有岗位名时jd写“原文未提供具体要求”。另拟可观察的评估建议。仅有名称时给出建议；不可把推测当硬性要求，缺失项注明建议。除jd外每字段限100字。从岗位原文提取最多6个具体技能或能力短语作为考察重点，缺失时返回空数组。返回 {"topics":["考察重点"],"title":"岗位名称","jd":"整理后的职责与要求","hard":"必备与加分技能","soft":"协作与沟通","values":"责任与取舍行为","evidence":"面试应核实的具体成果和证据"}',inputJob,timing,key)
-        extra=JSON.stringify({topics:[...new Set(result.topics)].slice(0,6),title:result.title,jd:result.jd,standard:["专业能力 · "+result.hard,"潜力素质 · "+result.soft,"价值观 · "+result.values,"验证依据 · "+result.evidence].join("\n")})
-      }catch{return fail("岗位分析失败，请稍后重试。原资料已保留。",502)}
+        const result=await extractJob(b.op,inputJob.jd,inputJob.title,timing,key)
+        extra=JSON.stringify(result.job)
+        msg=result.message
+      }catch(error){
+        return fail(extractionError(error)+"原资料已保留。",502)
+      }
     } else if (b.op==="job"){
-      const j=job.parse(b.job)
+      const parsed=job.parse(b.job)
+      const j=withSkills(parsed,selectedSkills(parsed))
       if(splitNames(j.criteria?.[0]).length>5)return fail("专业能力最多设置 5 项")
-      j.criteria=targets(j)
       if(j.required&&new Set(j.required.map(r=>questionKey(r.ask))).size!==j.required.length)return fail("请合并重复的固定必问")
-      d.jobs=[j,...d.jobs.filter(x=>x.title!==j.title)]
+      d.jobs=[savedTemplate(j,d.jobs.find(x=>x.title===j.title)),...d.jobs.filter(x=>x.title!==j.title)]
     } else if(b.op==="history"){
       const a=d.apps.find(a=>a.id===b.id)
       if(!a)return fail("未找到候选人")
@@ -293,7 +314,8 @@ export async function POST(req: NextRequest) {
       const edit=b.op==="create"
       const invitationId=edit&&!prior?z.string().regex(/^[a-f0-9]{64}$/).optional().parse(b.invitationId):prior?.invitationId
       if(!prior&&invitationId&&d.apps.some(x=>x.invitationId===invitationId))return fail("已处理这封邀请，请查看历史记录")
-      const j=job.parse(edit?b.job:prior!.job)
+      const jobInput=job.parse(edit?b.job:prior!.job)
+      const j=jobInput.criteria?.[0]!==undefined?withSkills(jobInput,selectedSkills(jobInput)):jobInput
       const who=edit?profile.parse(b.profile):prior!.profile
       const resume=edit?z.string().trim().max(60000).parse(b.resume):prior!.resume
       const sessions=prior?.sessions||roles.map(blankSession)
@@ -303,7 +325,7 @@ export async function POST(req: NextRequest) {
       }
       const s=sessions[index]
       if(s.review?.items.length&&b.replace!==true)return fail("请先确认替换本轮报告")
-      if(b.saveJob===true)d.jobs=[j,...d.jobs.filter(x=>x.title!==j.title)]
+      if(b.saveJob===true)d.jobs=[savedTemplate(j,d.jobs.find(x=>x.title===j.title)),...d.jobs.filter(x=>x.title!==j.title)]
       const direct=b.direct===true
       const task=b.task===true
       const labels=localLabels()
@@ -333,7 +355,7 @@ export async function POST(req: NextRequest) {
           try{
             const ctx=context(material,task?1:index,focus)
             const history=ctx.history.map(r=>({...r,quote:redact(r.quote,who),more:redact(r.more||"",who)}))
-            const prepared=await prepare({...j,standard:j.standard||rubric},redact(resume,who),task?{interviewer:role,focus,verify:historyGaps(contextText),history:history.map(h=>({...h,round:"历史材料"}))}:{...ctx,history},timing,key)
+            const prepared=await prepare({...j,standard:rubric},redact(resume,who),task?{interviewer:role,focus,verify:historyGaps(contextText),history:history.map(h=>({...h,round:"历史材料"}))}:{...ctx,history},timing,key)
             points=prepared.points
             overview=prepared.overview
             mode="DeepSeek"
@@ -403,9 +425,9 @@ export async function POST(req: NextRequest) {
               const result=await ask(
                 z.object({inferred:infer?z.array(z.unknown()):z.array(z.unknown()).optional(),items:z.array(z.unknown()).min(1).max(30),discoveries:z.unknown().optional()}),
                 (infer?'先识别转录，再分析回答。单一声道可能混有双方发言，也可能只有面试官。不要从第一人称、公司介绍、问题复述或零散噪音推断回答，没有可靠回答时 inferred 为空。speaker=null 表示发言人未知（inferable=true），不是禁止使用。根据前后问答、第一人称的经历和发言人编号判断候选人。字幕中没有人名也可以根据上下文识别。speaker=false 是非证据行。对有把握属于候选人的回答，在顶层 JSON 增加 inferred 数组，每项 {"line":行号,"anchor":"从该行回答正文连续照抄6至16个字符"}，短句照抄全部。列出能确认的候选人发言，即使与当前题目无关也须列出。提问、面试官发言、纯时间人名、角色不明、混合多人发言均不可列。只用原行，不改写或补全。':'')+
-                '按完整记录逐项核对岗位、简历和问题，即使没有按原题提问也要提取相关行为。仅 speaker=true 或本次 inferred 中的行可用作证据。source 为转录才是候选人原话，AI 摘要、会议笔记、逐题笔记和随手记均为二手材料，reason 须说明来源，不得表述为原话。question 是对应题目索引，逐题笔记只能用于该题，未记录不代表未回答。若来源冲突，列出两行，level=3。按当前考点分别核对：独立完成与核心部分由他人完成相冲突；指标数值与因果归属分开，缺对照只能说明归因不足。不同考点不混用矛盾。reason每点以“已说明：”“未说明：”或“有出入：”开头，用中文分号分点。已说明写有记录的具体行为，未说明只列缺失的要点，不能把没提到当成没做到。有出入只写相互矛盾的事实。有出入仅限同一项目、同一时期、同一范围内的互斥说法；非同一范围或范围不明时不得判有出入或level=3，改为未说明并追问。候选人提到的概念或原理明显错误时不得当作能力依据，在未说明与check中指出并追问。每点只写一件事，每点约16字，无内容的类别省略。不要安排后续面试，避免复述问题，不把评价当行为。产品规模不代表个人贡献，沟通印象不代表价值观。只描述所引行支持的事实，涉及两行必须给otherLine。仅在有实质遗漏风险时给出可选check（最多两项，30字内），只从引用行提炼：level1或3提示不能由该记录推断的结论；level2指出容易忽略的具体行为。不要复述reason、假设评分或给出录用建议。明确冲突才用3，缺细节用1，完全没提用0。不以先前面试结果推断本次表现。每个考点恰好返回一次，p 从0开始。level 1 有描述但缺少关键条件，2 有具体行为依据（包括明确的否定回答，不代表达到要求），3 有具体矛盾需核实。给出准确行号 line，anchor 从该行回答正文连续照抄6至12个字符（不足6字照抄全部，不含发言人、时间戳，不改标点），reason 在45字内保留关键事实、否定与限制，可用 otherLine 给出第二条候选人回答行号。没有相关证据时 level=0、line=0、省略anchor和otherLine，说明未覆盖内容，不推断能力不足。每个考点按给出的名称和提示独立核对，不能更改所属维度。同一回答可分别支持多个考点，每个都需要对应的行为。价值观关注责任跟进、用户体验、同伴支持或改变自身做法的真实行为，单纯的技术实现、测试和文档不支持价值观判断，切勿为凑齐维度添加发现。对未被上述考点覆盖的具体行为，最多另列3条discoveries，须有独立原文，找不到返回空数组。输出 JSON {'+(infer?'"inferred":[{"line":行号,"anchor":"候选人回答的原文片段"}],':'')+'"discoveries":[{"group":"潜力素质","line":4,"anchor":"正文连续短片段","reason":"说明观察到的行为，不作推测"}],"items":[{"p":0,"level":1,"line":2,"anchor":"正文连续短片段","reason":"已说明：具体行为；未说明：缺失的要点","check":"可选的反向核对提示"}]}。',
+                '按完整记录逐项核对岗位、简历和问题，即使没有按原题提问也要提取相关行为。仅 speaker=true 或本次 inferred 中的行可用作证据。source 为转录才是候选人原话，AI 摘要、会议笔记、逐题笔记和随手记均为二手材料，reason 须说明来源，不得表述为原话。question 是对应题目索引，逐题笔记只能用于该题，未记录不代表未回答。若来源冲突，列出两行，level=3。按当前考点分别核对：独立完成与核心部分由他人完成相冲突；指标数值与因果归属分开，缺对照只能说明归因不足。不同考点不混用矛盾。reason每点以“已说明：”“未说明：”或“有出入：”开头，用中文分号分点。已说明写有记录的具体行为，未说明只列缺失的要点，不能把没提到当成没做到。有出入只写相互矛盾的事实。有出入仅限同一项目、同一时期、同一范围内的互斥说法；非同一范围或范围不明时不得判有出入或level=3，改为未说明并追问。候选人提到的概念或原理明显错误时不得当作能力依据，在未说明与check中指出并追问。每点只写一件事，用面试官能直接读懂的完整中文句子，说明谁做了什么、结果如何或什么尚未确认。不要用斜杠、加号、缩写串联关键词。每类最多两句，没有证据就省略。未说明要写缺少什么信息，不能只写名词。不要安排后续面试，避免复述问题，不把评价当行为。产品规模不代表个人贡献，沟通印象不代表价值观。只描述所引行支持的事实，涉及两行必须给otherLine。仅在有实质遗漏风险时给出可选check（最多两项，30字内），只从引用行提炼：level1或3提示不能由该记录推断的结论；level2指出容易忽略的具体行为。不要复述reason、假设评分或给出录用建议。明确冲突才用3，缺细节用1，完全没提用0。不以先前面试结果推断本次表现。每个考点恰好返回一次，p 从0开始。level 1 有描述但缺少关键条件，2 有具体行为依据（包括明确的否定回答，不代表达到要求），3 有具体矛盾需核实。给出准确行号 line，anchor 从该行回答正文连续照抄6至12个字符（不足6字照抄全部，不含发言人、时间戳，不改标点），reason 建议每句20到60字，合计不超过400字，保留关键事实、否定与限制，可用 otherLine 给出第二条候选人回答行号。没有相关证据时 level=0、line=0、省略anchor和otherLine，说明未覆盖内容，不推断能力不足。每个考点按给出的名称和提示独立核对，不能更改所属维度。同一回答可分别支持多个考点，每个都需要对应的行为。价值观关注责任跟进、用户体验、同伴支持或改变自身做法的真实行为，单纯的技术实现、测试和文档不支持价值观判断，切勿为凑齐维度添加发现。对未被上述考点覆盖的具体行为，最多另列3条discoveries，须有独立原文，找不到返回空数组。每条已说明和有出入都用proofs关联原文。claim逐字复用reason对应分句，不含分类前缀。excerpt必须是line或otherLine的连续原文，保留主语、否定和限定词，尽量20至80字。有出入需两条相互对照的摘录，同一行也可引用两段。不要给未说明编造引文。输出 JSON {'+(infer?'"inferred":[{"line":行号,"anchor":"候选人回答的原文片段"}],':'')+'"discoveries":[{"group":"潜力素质","line":4,"anchor":"正文连续短片段","reason":"说明观察到的行为，不作推测"}],"items":[{"p":0,"level":1,"line":2,"anchor":"正文连续短片段","reason":"已说明：具体行为；未说明：缺失的要点","proofs":[{"claim":"具体行为","line":2,"excerpt":"保留限定词的连续原文"}],"check":"可选的反向核对提示"}]}。',
                 {points:points.map(p=>({...p,name:p.axis||p.name,group:dimension(p)})),notes,job:criteria.title,jd:criteria.jd,resume:redact(a.resume,a.profile),
-                  standard:criteria.standard||rubric,topics:criteria.topics,lines:lines.map(({line,quote,speaker,source,question,inferable})=>({line,quote,speaker:inferable?null:speaker,source,question,inferable}))},timing,key,{thinking:true}
+                  standard:rubric,skillNotes:criteria.skillNotes,topics:criteria.topics,lines:lines.map(({line,quote,speaker,source,question,inferable})=>({line,quote,speaker:inferable?null:speaker,source,question,inferable}))},timing,key,{thinking:true}
               )
               if(infer){
                 inferred=verifiedSpeakers(lines,result.inferred)
@@ -439,7 +461,7 @@ export async function POST(req: NextRequest) {
           ...(record?{recordId:record.id,recordVersion:record.version,reanalyzed:!!s.review?.items.length}:{}),
           text,notes,candidateLabel,material,items,mode,inferred,discoveries:discoveries(lines,extraRows,items),
           analysis:{speakerCount,accepted,called,message:msg,timing:called?{...timing,totalMs:Math.round(performance.now()-started)}:undefined},
-          feedback:a.task?summary(points,items,notes,d.style):report(points,items,notes,text),
+          feedback:"",
           confirmed:false
         }
         if(b.keepManual===true&&s.review?.items.length){
@@ -453,7 +475,7 @@ export async function POST(req: NextRequest) {
           })
         }
         if(record)s.selectedRecord=record.id
-        if(a.task)a.review=refresh(points,a.review,d.style)
+        a.review=refresh(points,a.review,d.style)
       } else if (b.op === "save") {
 
         const prev = a.review,
@@ -480,7 +502,7 @@ export async function POST(req: NextRequest) {
             .length(prev.items.length)
             .parse(b.items);
           const items = prev.items.map((f, n) => ({
-            ...f,check:f.level===updates[n].level&&f.reason===updates[n].reason&&updates[n].quote?f.check:undefined,otherLine:updates[n].quote?f.otherLine:undefined,
+            ...f,proofs:updates[n].quote&&updates[n].reason===f.reason&&updates[n].level===f.level?f.proofs:undefined,check:f.level===updates[n].level&&f.reason===updates[n].reason&&updates[n].quote?f.check:undefined,otherLine:updates[n].quote?f.otherLine:undefined,
             ...updates[n],
             quote: updates[n].quote ? f.quote : "",
             line: updates[n].quote ? f.line : 0,

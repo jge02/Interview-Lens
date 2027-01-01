@@ -1,0 +1,153 @@
+.feedbackLayout.lensReport {
+  display: block;
+  max-width: 1000px;
+  margin: auto;
+  width: 100%;
+}
+.lensReport .scoreStrip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 18px 0;
+}
+.scoreStrip :is(button, label) {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  align-content: center;
+  min-height: 86px;
+  background: var(--canvas);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: var(--type-help);
+}
+.scoreStrip button:hover {
+  border-color: #008374;
+  background: #edf9f5;
+}
+.scoreStrip strong {
+  font-size: 18px;
+  color: #006958;
+}
+.scoreStrip select {
+  width: 100%;
+  padding: 4px;
+}
+.reportBlock {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.reportBlock h3,
+.reportBlock p {
+  margin: 0;
+  line-height: 1.75;
+  font-size: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reportBlock textarea {
+  width: 100%;
+  field-sizing: content;
+}
+.lensReport summary,
+.sourceClip summary {
+  cursor: pointer;
+  color: #006958;
+  font-size: var(--type-help);
+  padding: 6px 0;
+}
+.reportSources > details {
+  padding: 6px 12px;
+  border-left: 2px solid var(--line);
+}
+.lensReport .checker {
+  position: static;
+  margin: 8px 0;
+}
+.lensReport .buttons {
+  margin-top: 12px;
+}
+.clipGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.clipGrid:has(details[open]) {
+  grid-template-columns: 1fr;
+}
+.sourceClip {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  margin: 6px 0;
+  font-size: var(--type-help);
+  line-height: 1.7;
+  color: #35495b;
+}
+.sourceClip mark {
+  color: #243537;
+  background: #ffe39a;
+  border-radius: 3px;
+}
+.sourceClip .nearLine {
+  color: #596d7a;
+  margin: 6px 0;
+}
+.sourceClip .focusLine {
+  border-left: 3px solid #008374;
+  padding-left: 10px;
+  white-space: pre-wrap;
+}
+.factGroup > ul {
+  min-width: 0;
+}
+.factGroup li > small {
+  display: block;
+}
+@media (max-width: 800px) {
+  .lensReport .scoreStrip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reportBlock,
+  .factGroups .factGroup {
+    grid-template-columns: 1fr;
+  }
+  .factGroup > b {
+    justify-self: start;
+  }
+}
+
+.lensReport .scoreStrip > label {
+  margin: 0;
+  font-weight: inherit;
+}
+.lensReport .scoreStrip > button {
+  margin: 0;
+}
+.lensReport .reportBlock {
+  padding: 12px 0;
+}
+.lensReport .reportBlock p {
+  margin: 0;
+}
+.sourceClip:has(details[open]) > div:first-child {
+  display: none;
+}
+.factGroup .clipGrid:has(> :nth-child(2)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.factGroup .clipGrid:has(details[open]) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 640px) {
+  .factGroup .clipGrid:has(> :nth-child(2)) {
+    grid-template-columns: 1fr;
+  }
+}

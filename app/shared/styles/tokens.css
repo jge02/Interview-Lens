@@ -1,0 +1,34 @@
+/* Shared desktop palette, type scale and spacing. */
+:root {
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --type-title: 24px;
+  --type-section: 18px;
+  --type-body: 15px;
+  --type-control: 14px;
+  --type-help: 13px;
+  --type-meta: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --teal: #007867;
+  --teal-hover: #006254;
+  --deep: #103c39;
+  --ink: #18343f;
+  --muted: #546b75;
+  --line: #dce6e9;
+  --mint: #e5f5ef;
+  --surface: #fff;
+  --canvas: #f5f7fa;
+  --danger: #b42332;
+  --danger-hover: #941a27;
+  --control-line: #cadbdd;
+  --control-radius: 9px;
+  --card-radius: 14px;
+  --dialog-radius: 16px;
+  --dialog-shadow: 0 20px 64px #10283730;
+  --backdrop: #10283766;
+}

@@ -13,12 +13,16 @@ export const behaviors=[
  ["资源节约","你如何减少项目中不必要的消耗？","资源使用量和具体节约措施",/资源|成本|开销|节约|浪费/]
 ] as const
 export const splitNames=(s="")=>[...new Set(s.split(/[，,、；;\n]/).map(x=>x.trim()).filter(Boolean))]
+export function jobTerms(jd:string){
+ const terms=jd.match(/大模型应用|模型评测|检索增强|推荐算法|机器学习|自然语言处理|市场开拓|渠道管理|商务谈判|客户开发|销售策略|需求分析|产品设计|数据分析|用户研究|项目管理|运营策略|接口设计|性能优化|软件测试|自动化测试|系统设计|模型训练|数据库|[A-Za-z][A-Za-z0-9+#.]{1,20}/g)||[]
+ return [...new Set(terms.filter(t=>!/^(jd|hr)$/i.test(t)))]
+}
 export function professional(j:Job){
- const given=splitNames(j.criteria?.[0])
+ if(j.criteria?.[0]!==undefined)return splitNames(j.criteria[0])
  const topics=(j.topics||[]).filter(t=>!/主动|沟通|协作|责任|学习|价值观|抗压|团队精神/.test(t))
- const terms=j.jd.match(/大模型应用|模型评测|检索增强|推荐算法|机器学习|自然语言处理|市场开拓|渠道管理|商务谈判|客户开发|销售策略|需求分析|产品设计|数据分析|用户研究|项目管理|运营策略|接口设计|性能优化|软件测试|自动化测试|系统设计|模型训练|数据库|[A-Za-z][A-Za-z0-9+#.]{1,20}/g)||[]
- const names=[...new Set([...given,...topics,...terms.filter(t=>!/^(jd|hr)$/i.test(t)),"需求理解","方案实施","结果验证","个人职责"])]
- return names.slice(0,given.length?Math.max(3,given.length):4)
+ const terms=jobTerms(j.jd)
+ const names=[...new Set([...topics,...terms,"需求理解","方案实施","结果验证","个人职责"])]
+ return names.slice(0,4)
 }
 export function targets(j:Job,custom?:string[][]){
  return [professional(j).join("，"),custom?.[1]?.join("，")||behaviors.slice(0,5).map(b=>b[0]).join("，"),custom?.[2]?.join("，")||behaviors.slice(5).map(b=>b[0]).join("，")]
@@ -63,5 +67,6 @@ export function framework(j:Job,generated:Point[],labels:string[]=[],resume="",c
   const count=Math.max(0,quota-same.filter(p=>p.fixed).length)
   for(const pt of same.filter(p=>!p.fixed).slice(0,count))if(slot<6)pt.slot=slot++
  }
+ for(const pt of points.filter(p=>p.criterion&&p.slot===undefined))if(slot<6)pt.slot=slot++
  return points
 }

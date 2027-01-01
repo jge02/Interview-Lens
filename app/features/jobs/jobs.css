@@ -1,0 +1,191 @@
+.jobDesk > .card {
+  min-width: 0;
+}
+.jobFields {
+  display: grid;
+  gap: 6px;
+  margin: 22px 0;
+}
+.jobFields small {
+  display: block;
+  margin: 4px 0;
+  font-size: var(--type-help);
+  color: var(--muted);
+}
+.jobFields [role="alert"] {
+  color: #aa3a18;
+}
+
+.jobTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.jobTags > li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 9px;
+  padding: 7px 11px;
+  border: 1px solid #dce7eb;
+  background: #f3f7f9;
+  color: #264556;
+  font-size: var(--type-help);
+  overflow-wrap: anywhere;
+}
+.jobTags > li.editTag,
+.jobTags > li.newTag {
+  padding: 0 5px 0 10px;
+  background: #eef9f6;
+  border-color: #cce8e0;
+  color: #00695a;
+}
+.jobTags > li.newTag {
+  background: white;
+  border-style: dashed;
+  border-color: #90b9af;
+}
+.jobTags > li:focus-within {
+  border-color: #007b69;
+  box-shadow: 0 0 0 2px #007b691a;
+}
+.jobFields .jobTags li textarea {
+  display: block;
+  field-sizing: content;
+  min-width: 2ch;
+  width: auto;
+  min-height: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 7px 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+.jobFields .jobTags .newTag textarea {
+  min-width: 65px;
+}
+.jobTags textarea::placeholder {
+  color: #00695a;
+}
+.jobTags li button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: inherit;
+  border-radius: 6px;
+}
+.jobTags li button:hover {
+  background: #d2ebe5;
+}
+
+.jobSave {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 22px;
+}
+
+.jobFields .jobTags li button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.jobFields .jobTags li button {
+  margin-left: 5px;
+  color: #39786d;
+}
+.jobFields .jobTags li button:hover {
+  background: #d2ebe5;
+  color: #005346;
+}
+
+.jobTags li[data-invalid] {
+  border-color: #db9176;
+  background: #fff4ef;
+  color: #a13714;
+}
+.jobFields .line {
+  gap: 8px;
+}
+
+.jobFields .line > strong {
+  margin-right: auto;
+}
+.jobFields .jobTags {
+  margin: 4px 0;
+}
+.jobFields .jobTags li textarea {
+  max-height: none;
+}
+.jobFields .jobTags li[data-source] {
+  border-bottom: 2px dotted #68a99c;
+}
+
+.skillCard {
+  position: fixed;
+  z-index: 1200;
+  width: min(348px, calc(100vw - 24px));
+  box-sizing: border-box;
+  pointer-events: none;
+  background: white;
+  border: 1px solid #cfe5df;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow:
+    0 10px 32px #102f4021,
+    0 2px 6px #102f400a;
+  color: #183949;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.skillCard strong {
+  display: block;
+  font-size: 16px;
+  color: #0a5f53;
+}
+.skillCard > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #087668;
+  margin: 12px 0 3px;
+}
+.skillCard p,
+.skillCard blockquote {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  -webkit-line-clamp: 5;
+}
+.skillCard blockquote {
+  background: #f0f7f5;
+  color: #405b67;
+  border-left: 3px solid #50ad99;
+  border-radius: 3px 8px 8px 3px;
+  padding: 7px 10px;
+  margin-top: 6px;
+  -webkit-line-clamp: 6;
+}

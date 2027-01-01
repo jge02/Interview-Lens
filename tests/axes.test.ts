@@ -36,3 +36,26 @@ test("本机显示名在外发提纲与聊天前替换，内部标准不可发�
  for(const name of localLabels())assert(!modelInput({outline:[name],chat:name}).includes(name))
  assert.throws(()=>modelInput({notes:"0 级 示例 1 级 示例"}))
 })
+
+import {recommendations,selectedSkills,withSkills} from "../lib/preparation/jobSkills"
+test("岗位保留几项就考察几项，空列表不回填，固定必问仍保留",()=>{
+ const job={...j,topics:["旧主题"],criteria:["接口设计，性能优化"],required:[{group:"专业能力",axis:"性能优化",ask:"怎么复测？"}]}
+ const one=withSkills(job,["接口设计","接口设计"])
+ assert.deepEqual(one.topics,["接口设计"])
+ assert.equal(one.required?.[0].axis,"")
+ assert.equal(one.required?.[0].ask,"怎么复测？")
+ for(const names of [[],["接口设计"],["SQL","接口设计"]]){
+ const configured=withSkills(one,names)
+ const saved={...configured,criteria:targets(configured)}
+ assert.deepEqual(selectedSkills(saved),names)
+ const points=framework(saved,[])
+ assert.deepEqual(points.filter(p=>p.group==="专业能力").map(p=>p.axis),names)
+ assert.equal(orderCore(points).length>=6,true)
+ assert.equal(coverage(points,[]).filter(p=>p.group==="专业能力").length,names.length)
+ }
+})
+test("岗位推荐只收录可定位原文，去重并丢弃不合规名称",()=>{
+ const item={name:"接口设计",detail:"说明如何定义接口边界",quote:"性能优化与接口设计"}
+ assert.deepEqual(recommendations(j.jd,[item,item,{...item,name:"开发，测试"},{...item,name:"业务分析",quote:"不存在的原句"}]),[item])
+ assert.deepEqual(withSkills({...j,skillNotes:[item]},[]).skillNotes,[])
+})

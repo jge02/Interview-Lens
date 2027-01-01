@@ -11,6 +11,7 @@ export type Finding = {
   quote: string;
   reason: string;
   otherLine?:number;
+  proofs?: {claim:string;line:number;excerpt:string}[];
   fallback?:string;
   check?:string;
 };
